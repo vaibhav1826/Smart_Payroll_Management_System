@@ -10,7 +10,20 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 const today = new Date().toISOString().slice(0, 10);
-const EMPTY = { employee: '', date: today, status: 'present', checkIn: '', checkOut: '', overtime: 0, notes: '' };
+const EMPTY = { employee: '', date: today, status: 'present', shift: '', checkIn: '', checkOut: '', overtime: 0, notes: '' };
+
+function formatTimeInput(val) {
+    if (!val) return '';
+    if (/^\d{1,2}:\d{2}$/.test(val)) return val;
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return '';
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function formatTimeDisplay(val) {
+    const t = formatTimeInput(val);
+    return t || '—';
+}
 
 export default function AttendanceMark() {
     const navigate = useNavigate();
@@ -29,7 +42,14 @@ export default function AttendanceMark() {
 
     const onChange = e => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
     const openMark = (row = null) => {
-        setForm(row ? { ...row, employee: row.employee?._id || row.employee, shift: row.shift?._id || '', date: row.date?.slice(0, 10) } : EMPTY);
+        setForm(row ? {
+            ...row,
+            employee: row.employee?._id || row.employee,
+            shift: row.shift?._id || '',
+            date: row.date?.slice(0, 10),
+            checkIn: formatTimeInput(row.checkIn),
+            checkOut: formatTimeInput(row.checkOut),
+        } : EMPTY);
         setModal(true);
     };
 
@@ -51,8 +71,8 @@ export default function AttendanceMark() {
         { key: 'employee', label: 'Employee', render: r => r.employee?.name || '—' },
         { key: 'date', label: 'Date', render: r => formatDate(r.date) },
         { key: 'status', label: 'Status', render: r => <StatusBadge value={r.status} /> },
-        { key: 'checkIn', label: 'Check In' },
-        { key: 'checkOut', label: 'Check Out' },
+        { key: 'checkIn', label: 'Check In', render: r => formatTimeDisplay(r.checkIn) },
+        { key: 'checkOut', label: 'Check Out', render: r => formatTimeDisplay(r.checkOut) },
         { key: 'overtime', label: 'OT (hrs)' },
         { key: 'shift', label: 'Shift', render: r => r.shift?.name || '—' },
         {

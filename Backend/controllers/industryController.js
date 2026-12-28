@@ -1,12 +1,13 @@
 const Industry = require('../models/Industry');
 const { success, fail, serverError } = require('../utils/response');
+const { escapeRegex } = require('../utils/validators');
 
 exports.list = async (req, res) => {
     try {
         const { search, status } = req.query;
         const filter = {};
         if (status) filter.status = status;
-        if (search) { const r = new RegExp(search, 'i'); filter.$or = [{ name: r }, { code: r }]; }
+        if (search) { const r = new RegExp(escapeRegex(search), 'i'); filter.$or = [{ name: r }, { code: r }]; }
         const industries = await Industry.find(filter).sort({ createdAt: -1 });
         return success(res, { industries });
     } catch (err) { return serverError(res, err); }

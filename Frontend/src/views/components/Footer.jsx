@@ -40,7 +40,7 @@ export default function Footer() {
           <ul className="footer-links">
             <li><Link to="/dashboard">Dashboard</Link></li>
             <li><Link to="/payroll">Payroll</Link></li>
-            <li><Link to="/reports">Reports</Link></li>
+            <li><Link to="/payroll/history">Payroll History</Link></li>
           </ul>
         </div>
       </div>

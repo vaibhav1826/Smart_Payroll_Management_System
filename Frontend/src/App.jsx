@@ -19,15 +19,18 @@ const Login = lazy(() => import('./views/pages/public/Login'));
 const AdminDashboard = lazy(() => import('./views/pages/dashboard/AdminDashboard'));
 const ManagerDashboard = lazy(() => import('./views/pages/dashboard/ManagerDashboard'));
 const SupervisorDashboard = lazy(() => import('./views/pages/dashboard/SupervisorDashboard'));
+const EmployeeDashboard = lazy(() => import('./views/pages/dashboard/EmployeeDashboard'));
 
 // ── Organisation ──────────────────────────────────────────────────────────────
 const EmployeeList = lazy(() => import('./views/pages/employee/EmployeeList'));
 const DepartmentList = lazy(() => import('./views/pages/employee/DepartmentList'));
+const SupervisorList = lazy(() => import('./views/pages/employee/SupervisorList'));
 
 // ── Operations ────────────────────────────────────────────────────────────────
 const AttendanceMark = lazy(() => import('./views/pages/attendance/AttendanceMark'));
 const AttendanceBulk = lazy(() => import('./views/pages/attendance/AttendanceBulk'));
 const ShiftManagement = lazy(() => import('./views/pages/attendance/ShiftManagement'));
+const LeaveManagement = lazy(() => import('./views/pages/leave/LeaveManagement'));
 
 // ── Finance ───────────────────────────────────────────────────────────────────
 const PayrollGenerate = lazy(() => import('./views/pages/payroll/PayrollGenerate'));
@@ -56,8 +59,7 @@ function RoleDashboard() {
   if (user.role === 'admin') return <AdminDashboard />;
   if (user.role === 'manager') return <ManagerDashboard />;
   if (user.role === 'supervisor') return <SupervisorDashboard />;
-  // Employees have NO dashboard — redirect to login
-  return <Navigate to="/login" replace />;
+  return <EmployeeDashboard />;
 }
 
 // ── Admin-only guard ──────────────────────────────────────────────────────────
@@ -118,11 +120,14 @@ export default function App() {
             {/* Organisation — admin + manager */}
             <Route path="employees" element={<Page><AdminOrManager><EmployeeList /></AdminOrManager></Page>} />
             <Route path="departments" element={<Page><AdminOrManager><DepartmentList /></AdminOrManager></Page>} />
+            <Route path="supervisors" element={<Page><AdminOrManager><SupervisorList /></AdminOrManager></Page>} />
 
             {/* Operations */}
             <Route path="attendance" element={<Page><AttendanceMark /></Page>} />
             <Route path="attendance/bulk" element={<Page><AttendanceBulk /></Page>} />
             <Route path="shifts" element={<Page><AdminOnly><ShiftManagement /></AdminOnly></Page>} />
+            <Route path="leaves" element={<Page><LeaveManagement /></Page>} />
+            <Route path="leaves/approval" element={<Page><LeaveManagement /></Page>} />
 
             {/* Finance */}
             <Route path="payroll" element={<Page><AdminOnly><PayrollGenerate /></AdminOnly></Page>} />

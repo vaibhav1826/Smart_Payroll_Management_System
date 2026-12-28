@@ -5,11 +5,11 @@
     "main": "Backend/index.js",
     "scripts": {
         "start": "node Backend/index.js",
-        "server": "cd Backend && npm start",
-        "client": "cd Frontend && npm run dev",
+        "server": "npm --prefix Backend start",
+        "client": "npm --prefix Frontend run dev",
         "dev": "concurrently \"npm run server\" \"npm run client\"",
-        "build": "cd Frontend && npm run build",
-        "install:all": "cd Backend && npm install && cd ../Frontend && npm install",
+        "build": "npm --prefix Frontend run build",
+        "install:all": "npm --prefix Backend install && npm --prefix Frontend install --include=dev",
         "postinstall": "npm run install:all"
     },
     "dependencies": {

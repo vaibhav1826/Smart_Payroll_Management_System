@@ -15,8 +15,8 @@ export function exportExcel(rows, filename = 'export.xlsx', sheetName = 'Report'
 }
 
 export function exportSalarySlipPDF(slip) {
-    import('jspdf').then(({ jsPDF }) => {
-        import('jspdf-autotable').then(() => {
+    Promise.all([import('jspdf'), import('jspdf-autotable')]).then(([{ jsPDF }, autoTableMod]) => {
+            const autoTable = autoTableMod.default || autoTableMod.autoTable;
             const doc = new jsPDF();
             const { employee, month, year, basicSalary, hra, da, regularBonuses, pf, esi, tds, advancePayment, emiAdjustments, grossPay, netPay, totalDeductions, presentDays, workingDays } = slip;
 
@@ -75,7 +75,7 @@ export function exportSalarySlipPDF(slip) {
             doc.setFont(undefined, 'bold'); doc.setTextColor(0); doc.text(employee?.bankDetails?.accountNumber || '—', 145, 86);
 
             // ── Attendance Details ──
-            doc.autoTable({
+            autoTable(doc, {
                 startY: 102,
                 margin: { left: 14, right: 14 },
                 head: [['Total Working Days', 'Present Days', 'Payable Days', 'Status']],
@@ -120,8 +120,8 @@ export function exportSalarySlipPDF(slip) {
                 { content: `Rs. ${Number(totalDeductions).toLocaleString('en-IN')}`, styles: { fontStyle: 'bold' } }
             ]);
 
-            doc.autoTable({
-                startY: doc.lastAutoTable.finalY + 8,
+            autoTable(doc, {
+                startY: (doc.lastAutoTable?.finalY || 120) + 8,
                 margin: { left: 14, right: 14 },
                 head: [['Earnings', 'Amount', 'Deductions', 'Amount']],
                 body: mergedBody,
@@ -158,6 +158,5 @@ export function exportSalarySlipPDF(slip) {
 
             let saveName = `Payslip_${employee?.name ? employee.name.replace(/\s+/g, '_') : 'Employee'}_${month}_${year}.pdf`;
             doc.save(saveName);
-        });
     });
 }

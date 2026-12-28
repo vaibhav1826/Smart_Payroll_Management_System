@@ -1,7 +1,7 @@
 import React from 'react';
 
-export default function LoadingSpinner({ fullScreen = false }) {
-    if (fullScreen) {
+export default function LoadingSpinner({ fullScreen = false, fullscreen = false }) {
+    if (fullScreen || fullscreen) {
         return (
             <div className="spinner-fullscreen">
                 <div className="spinner" />

@@ -1,36 +1,53 @@
+const fs = require('fs');
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '.env') });
+
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const nodemailer = require('nodemailer');
-require('dotenv').config();
+const mongoose = require('mongoose');
 
 const { connectDB } = require('./config/db');
+const errorHandler = require('./middleware/errorHandler');
+
 const authRoutes = require('./routes/authRoutes');
 const employeeRoutes = require('./routes/employeeRoutes');
 const departmentRoutes = require('./routes/departmentRoutes');
 const payrollRoutes = require('./routes/payrollRoutes');
 const shiftRoutes = require('./routes/shiftRoutes');
 const attendanceRoutes = require('./routes/attendanceRoutes');
+const leaveRoutes = require('./routes/leaveRoutes');
+const salaryStructureRoutes = require('./routes/salaryStructureRoutes');
+const auditRoutes = require('./routes/auditRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const supervisorRoutes = require('./routes/supervisorRoutes');
+const managerRoutes = require('./routes/managerRoutes');
+const contractorRoutes = require('./routes/contractorRoutes');
+const industryRoutes = require('./routes/industryRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
-const path = require('path');
+
+// Trust Render / reverse proxy headers for secure cookies & client IP
+app.set('trust proxy', 1);
 
 const ALLOWED_ORIGINS = [
-  process.env.FRONTEND_URL,           // explicit production URL
+  process.env.FRONTEND_URL,
+  process.env.CORS_ORIGIN,
+  process.env.RENDER_EXTERNAL_URL,
   'http://localhost:3000',
   'http://localhost:5173',
-].filter(Boolean);
+]
+  .flatMap((v) => (v ? v.split(',').map((s) => s.trim()) : []))
+  .filter(Boolean);
 
 app.use(cors({
   origin: (origin, cb) => {
-    // Allow requests with no origin (Postman, mobile apps, curl)
+    // Allow requests with no origin (same-origin, Postman, mobile apps, curl)
     if (!origin) return cb(null, true);
-    // Allow any vercel.app subdomain  
-    if (origin.endsWith('.vercel.app')) return cb(null, true);
-    // Allow localhost in development
-    if (origin.startsWith('http://localhost')) return cb(null, true);
-    // Allow exact matches from env
+    if (origin.endsWith('.vercel.app') || origin.endsWith('.onrender.com')) return cb(null, true);
+    if (origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1')) return cb(null, true);
     if (ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
     cb(new Error(`CORS blocked: ${origin}`));
   },
@@ -40,38 +57,56 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// Connect MongoDB (same DB as MongoDB Compass when using same MONGO_URI)
-connectDB();
-
-// Auth microservice – JWT login/register
-app.use('/api/auth', authRoutes);
-
-// Employee CRUD routes (protected)
-app.use('/api/employees', employeeRoutes);
-app.use('/api/departments', departmentRoutes);
-
-// Finance / Payroll routes (protected)
-app.use('/api/payroll', payrollRoutes);
-
-// Operations routes (protected)
-app.use('/api/shifts', shiftRoutes);
-app.use('/api/attendance', attendanceRoutes);
-
-app.get('/api/ping', (req, res) => res.json({ ok: true }));
-
-// Serve static uploads (for profile photos and documents)
+// Ensure local upload directory exists
+const uploadsDir = path.join(__dirname, 'uploads', 'employees');
+fs.mkdirSync(uploadsDir, { recursive: true });
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+// API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/employees', employeeRoutes);
+app.use('/api/departments', departmentRoutes);
+app.use('/api/payroll', payrollRoutes);
+app.use('/api/shifts', shiftRoutes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/leaves', leaveRoutes);
+app.use('/api/salary-structures', salaryStructureRoutes);
+app.use('/api/audit-logs', auditRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/supervisors', supervisorRoutes);
+app.use('/api/managers', managerRoutes);
+app.use('/api/contractors', contractorRoutes);
+app.use('/api/industries', industryRoutes);
+
+// Health check endpoints (used by Render)
+app.get('/api/ping', (req, res) => {
+  res.json({
+    ok: true,
+    dbConnected: mongoose.connection.readyState === 1,
+    env: process.env.NODE_ENV || 'development',
+  });
+});
+
 // Configure Nodemailer transporter based on .env
+const smtpPort = Number(process.env.SMTP_PORT) || 587;
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
-  port: process.env.SMTP_PORT || 587,
-  secure: false, // true for 465, false for other ports
+  port: smtpPort,
+  secure: smtpPort === 465,
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
   },
 });
+
+function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 app.post('/api/contact', async (req, res) => {
   const { name, email, message } = req.body;
@@ -83,49 +118,75 @@ app.post('/api/contact', async (req, res) => {
   // If SMTP is not configured, just log to console to prevent crashing in dev
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
     console.log('⚠️ [Mock Email] Contact form received:', { name, email, message });
-    console.log('Please configure SMTP_USER and SMTP_PASS in your .env file to enable real emails.');
-    return res.json({ ok: true, message: 'Message logged locally (SMTP not configured).' });
+    return res.json({ ok: true, message: 'Message received (SMTP not configured).' });
   }
 
   try {
+    const safeName = escapeHtml(name);
+    const safeEmail = escapeHtml(email);
+    const safeMessage = escapeHtml(message);
+
     const mailOptions = {
-      from: `"${name}" <${email}>`, // sender address 
-      to: process.env.SMTP_USER, // list of receivers (the site owner)
-      subject: `New Contact Inquiry from ${name}`, // Subject line
-      text: `You have a new message from ${name} (${email}):\n\n${message}`, // plain text body
+      from: `"Shiv Enterprises Contact" <${process.env.SMTP_USER}>`,
+      replyTo: email,
+      to: process.env.SMTP_USER,
+      subject: `New Contact Inquiry from ${name}`,
+      text: `You have a new message from ${name} (${email}):\n\n${message}`,
       html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
                 <h2 style="color: #CC0000; border-bottom: 2px solid #CC0000; padding-bottom: 10px;">New Contact Request</h2>
-                <p><strong>Name:</strong> ${name}</p>
-                <p><strong>Email:</strong> <a href="mailto:${email}">${email}</a></p>
+                <p><strong>Name:</strong> ${safeName}</p>
+                <p><strong>Email:</strong> <a href="mailto:${safeEmail}">${safeEmail}</a></p>
                 <p><strong>Message:</strong></p>
-                <div style="background: #f9f9f9; padding: 15px; border-left: 4px solid #CC0000; border-radius: 4px; white-space: pre-wrap;">${message}</div>
+                <div style="background: #f9f9f9; padding: 15px; border-left: 4px solid #CC0000; border-radius: 4px; white-space: pre-wrap;">${safeMessage}</div>
                 <p style="margin-top: 30px; font-size: 12px; color: #888;">This email was automatically generated from the Shiv Enterprises website contact form.</p>
             </div>
-          `, // html body
+          `,
     };
 
     await transporter.sendMail(mailOptions);
     console.log(`✅ Email successfully sent from ${email}`);
     res.json({ ok: true, message: 'Contact email sent successfully!' });
-
   } catch (error) {
     console.error('❌ Error sending contact email:', error);
     res.status(500).json({ ok: false, message: 'Failed to send email. Please try again later.' });
   }
 });
 
-// Serve frontend in production
-if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(path.join(__dirname, '../Frontend/dist')));
+// Return JSON 404 for unknown /api routes instead of falling through to SPA HTML
+app.all('/api/*', (req, res) => {
+  res.status(404).json({ ok: false, message: `API endpoint not found: ${req.method} ${req.originalUrl}` });
+});
 
+// Serve built frontend in production when dist exists
+const frontendDistDir = path.join(__dirname, '../Frontend/dist');
+const frontendIndexHtml = path.join(frontendDistDir, 'index.html');
+if (process.env.NODE_ENV === 'production' && fs.existsSync(frontendIndexHtml)) {
+  app.use(express.static(frontendDistDir));
   app.get('*', (req, res) => {
-    res.sendFile(path.resolve(__dirname, '../Frontend', 'dist', 'index.html'));
+    res.sendFile(frontendIndexHtml);
   });
 } else {
   app.get('/', (req, res) => {
-    res.send('Shiv Enterprises API is running in development mode...');
+    res.json({
+      ok: true,
+      service: 'Shiv Enterprises API',
+      mode: process.env.NODE_ENV || 'development',
+      dbConnected: mongoose.connection.readyState === 1,
+    });
   });
 }
 
-app.listen(PORT, () => console.log(`Server listening on port ${PORT}`));
+// Global JSON error handler (must be last)
+app.use(errorHandler);
+
+async function startServer() {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server listening on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
+  });
+  await connectDB();
+}
+
+startServer().catch((err) => {
+  console.error('Fatal server startup error:', err);
+});

@@ -33,7 +33,7 @@ export default function AttendanceBulk() {
                 const lastUnderscore = k.lastIndexOf('_');
                 const empId = k.substring(0, lastUnderscore);
                 const day = k.substring(lastUnderscore + 1);
-                const date = new Date(year, month - 1, Number(day)).toISOString();
+                const date = `${year}-${String(month).padStart(2, '0')}-${String(Number(day)).padStart(2, '0')}`;
                 entries.push({ employee: empId, date, status: s });
             }
             if (!entries.length) {
@@ -79,7 +79,7 @@ export default function AttendanceBulk() {
                     <div className="form-field">
                         <label className="form-label">Year</label>
                         <select className="form-input" style={{ width: 110 }} value={year} onChange={e => setYear(Number(e.target.value))}>
-                            {[2023, 2024, 2025, 2026].map(y => <option key={y} value={y}>{y}</option>)}
+                            {[2023, 2024, 2025, 2026, 2027].map(y => <option key={y} value={y}>{y}</option>)}
                         </select>
                     </div>
                 </div>

@@ -62,9 +62,10 @@ export default function ThreeBackground() {
 
         // Animation Loop
         const clock = new THREE.Clock();
+        let frameId;
 
         const animate = () => {
-            requestAnimationFrame(animate);
+            frameId = requestAnimationFrame(animate);
             const elapsedTime = clock.getElapsedTime();
 
             targetX = mouseX * 0.001;
@@ -96,6 +97,7 @@ export default function ThreeBackground() {
         window.addEventListener('resize', handleResize);
 
         return () => {
+            if (frameId) cancelAnimationFrame(frameId);
             window.removeEventListener('resize', handleResize);
             document.removeEventListener('mousemove', onDocumentMouseMove);
             if (currentMount.contains(renderer.domElement)) {

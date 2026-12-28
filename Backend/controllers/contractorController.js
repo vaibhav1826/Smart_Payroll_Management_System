@@ -1,5 +1,6 @@
 const Contractor = require('../models/Contractor');
 const { success, fail, serverError } = require('../utils/response');
+const { escapeRegex } = require('../utils/validators');
 
 exports.list = async (req, res) => {
     try {
@@ -7,7 +8,7 @@ exports.list = async (req, res) => {
         const filter = {};
         if (status) filter.status = status;
         if (industry) filter.industry = industry;
-        if (search) { const r = new RegExp(search, 'i'); filter.$or = [{ name: r }, { company: r }, { email: r }]; }
+        if (search) { const r = new RegExp(escapeRegex(search), 'i'); filter.$or = [{ name: r }, { company: r }, { email: r }]; }
         const contractors = await Contractor.find(filter).populate('industry', 'name code').populate('employees', 'name email').sort({ createdAt: -1 });
         return success(res, { contractors });
     } catch (err) { return serverError(res, err); }

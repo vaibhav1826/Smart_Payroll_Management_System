@@ -1,14 +1,6 @@
-const mongoose = require('mongoose');
 const Payroll = require('../models/Payroll');
+const Employee = require('../models/Employee');
 const { success, fail, serverError } = require('../utils/response');
-
-// Using inline schema definitions to access cross-service collections
-function getModel(name, schemaDef) {
-    return mongoose.models[name] || mongoose.model(name, new mongoose.Schema(schemaDef, { strict: false }));
-}
-const Employee = getModel('Employee', {
-    name: String, email: String, salary: Number, status: String, department: String, bankDetails: Object, joiningDate: Date, exitDate: Date
-});
 
 exports.list = async (req, res) => {
     try {
@@ -28,6 +20,7 @@ exports.generate = async (req, res) => {
         const { month, year, employeeId } = req.body;
         if (!month || !year) return fail(res, 'Month and year are required.');
 
+        const numYear = Number(year);
         const isYearly = month === 'all';
 
         let employeeFilter = {};
@@ -38,13 +31,12 @@ exports.generate = async (req, res) => {
             employeeFilter = {
                 $or: [
                     { status: 'active' },
-                    { exitDate: { $gte: new Date(year, 0, 1) } }
+                    { exitDate: { $gte: new Date(numYear, 0, 1) } }
                 ]
             };
         }
 
         const employees = await Employee.find(employeeFilter);
-        const totalDays = new Date(year, month, 0).getDate();
         const results = [];
 
         const monthsToProcess = isYearly ? Array.from({ length: 12 }, (_, i) => i + 1) : [Number(month)];
@@ -54,15 +46,15 @@ exports.generate = async (req, res) => {
             if (salary <= 0) continue; // Skip generating zero-salary slips
 
             for (const processMonth of monthsToProcess) {
-                const existing = await Payroll.findOne({ employee: emp._id, month: processMonth, year });
+                const existing = await Payroll.findOne({ employee: emp._id, month: processMonth, year: numYear });
                 if (existing && existing.status === 'locked') {
                     if (!isYearly) results.push(existing);
                     continue;
                 }
 
                 // ── Proration Logic ──
-                const startOfMonth = new Date(year, processMonth - 1, 1);
-                const endOfMonth = new Date(year, processMonth, 0);
+                const startOfMonth = new Date(numYear, processMonth - 1, 1);
+                const endOfMonth = new Date(numYear, processMonth, 0);
                 const totalDays = endOfMonth.getDate();
 
                 let presentDays = totalDays;
@@ -111,7 +103,7 @@ exports.generate = async (req, res) => {
                 const netPay = grossPay - totalDeductions;
 
                 const data = {
-                    employee: emp._id, month: processMonth, year,
+                    employee: emp._id, month: processMonth, year: numYear,
                     workingDays: totalDays, presentDays: presentDays,
                     basicSalary: Math.round(basicSalary),
                     hra: Math.round(hra),
@@ -130,7 +122,7 @@ exports.generate = async (req, res) => {
                     generatedAt: new Date(),
                 };
 
-                const payroll = await Payroll.findOneAndUpdate({ employee: emp._id, month: processMonth, year }, data, { upsert: true, new: true });
+                const payroll = await Payroll.findOneAndUpdate({ employee: emp._id, month: processMonth, year: numYear }, data, { upsert: true, new: true });
                 if (!isYearly) results.push(payroll);
             }
         }
@@ -138,7 +130,7 @@ exports.generate = async (req, res) => {
         if (isYearly) {
             // Aggregate all processed months into a single yearly result set per employee
             const yearlyPayrolls = await Payroll.aggregate([
-                { $match: { year: Number(year), employee: { $in: employees.map(e => e._id) } } },
+                { $match: { year: numYear, employee: { $in: employees.map(e => e._id) } } },
                 {
                     $group: {
                         _id: "$employee",
@@ -163,10 +155,10 @@ exports.generate = async (req, res) => {
             const populatedYearly = await Employee.populate(yearlyPayrolls, { path: "_id", select: "name email department bankDetails" });
 
             // Format to match standard array structure
-            const finalResults = populatedYearly.map(p => ({
+            const finalResults = populatedYearly.map((p, idx) => ({
                 ...p,
                 employee: p._id,
-                _id: "yearly_" + p._id._id, // Pseudo-ID for React keys
+                _id: p._id ? "yearly_" + p._id._id : `yearly_${idx}`, // Pseudo-ID for React keys
                 status: 'Yearly Aggregate'
             }));
 

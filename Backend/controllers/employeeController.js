@@ -1,15 +1,40 @@
 const Employee = require('../models/Employee');
 const { success, fail, serverError } = require('../utils/response');
+const { escapeRegex } = require('../utils/validators');
+
+function resolveUploadedPath(file) {
+    if (!file) return '';
+    if (file.path && (file.path.startsWith('http://') || file.path.startsWith('https://'))) {
+        return file.path;
+    }
+    if (file.filename) {
+        return `/uploads/employees/${file.filename}`;
+    }
+    return file.path || '';
+}
+
+function normalizeObjectId(val) {
+    if (!val || val === 'null' || val === 'undefined') return null;
+    return val;
+}
+
+function normalizeDate(val) {
+    if (!val || val === 'null' || val === 'undefined') return null;
+    return val;
+}
 
 exports.list = async (req, res) => {
     try {
         const { search, status, department, manager, supervisor } = req.query;
         const filter = {};
         if (status) filter.status = status;
-        if (department) filter.department = new RegExp(department, 'i');
+        if (department) filter.department = new RegExp(escapeRegex(department), 'i');
         if (manager) filter.manager = manager;
         if (supervisor) filter.supervisor = supervisor;
-        if (search) { const r = new RegExp(search, 'i'); filter.$or = [{ name: r }, { email: r }, { designation: r }, { department: r }]; }
+        if (search) {
+            const r = new RegExp(escapeRegex(search), 'i');
+            filter.$or = [{ name: r }, { email: r }, { designation: r }, { department: r }];
+        }
         const employees = await Employee.find(filter)
             .populate('manager', 'name email')
             .populate('supervisor', 'name email')
@@ -49,20 +74,20 @@ exports.create = async (req, res) => {
             try { parsedBankDetails = JSON.parse(parsedBankDetails); } catch (e) { }
         }
 
-        // Handle uploaded files
         let photoUrl = '';
         let aadhaarPhotoUrl = '';
         if (req.files) {
-            if (req.files['photo']) photoUrl = req.files['photo'][0].path;
-            if (req.files['aadhaarPhoto']) aadhaarPhotoUrl = req.files['aadhaarPhoto'][0].path;
+            if (req.files['photo']) photoUrl = resolveUploadedPath(req.files['photo'][0]);
+            if (req.files['aadhaarPhoto']) aadhaarPhotoUrl = resolveUploadedPath(req.files['aadhaarPhoto'][0]);
         }
 
         const employee = await Employee.create({
-            name, email: email.trim().toLowerCase(), phone, bloodGroup, dob, gender, photo: photoUrl,
-            employmentType, branch, location, joiningDate: joiningDate || Date.now(), designation, department, manager, supervisor,
+            name, email: email.trim().toLowerCase(), phone, bloodGroup, dob: normalizeDate(dob), gender, photo: photoUrl,
+            employmentType, branch, location, joiningDate: normalizeDate(joiningDate) || Date.now(), designation, department,
+            manager: normalizeObjectId(manager), supervisor: normalizeObjectId(supervisor),
             permanentAddress, currentAddress,
             aadhaarCard, aadhaarPhoto: aadhaarPhotoUrl, panCard, bankDetails: parsedBankDetails,
-            salary: salary || 0, status: status || 'active',
+            salary: Number(salary) || 0, status: status || 'active',
             addedBy: req.user.userId,
         });
         return success(res, { employee }, 'Employee created.', 201);
@@ -76,7 +101,7 @@ exports.update = async (req, res) => {
     try {
         const allowed = [
             'name', 'email', 'phone', 'bloodGroup', 'dob', 'gender',
-            'employmentType', 'branch', 'location', 'joiningDate', 'designation', 'department', 'manager', 'supervisor',
+            'employmentType', 'branch', 'location', 'joiningDate', 'exitDate', 'designation', 'department', 'manager', 'supervisor',
             'permanentAddress', 'currentAddress',
             'aadhaarCard', 'panCard', 'bankDetails',
             'salary', 'status'
@@ -84,10 +109,16 @@ exports.update = async (req, res) => {
         const updates = {};
         allowed.forEach(k => { if (req.body[k] !== undefined) updates[k] = req.body[k]; });
 
-        // Handle file uploads on update
+        if (updates.manager !== undefined) updates.manager = normalizeObjectId(updates.manager);
+        if (updates.supervisor !== undefined) updates.supervisor = normalizeObjectId(updates.supervisor);
+        if (updates.dob !== undefined) updates.dob = normalizeDate(updates.dob);
+        if (updates.joiningDate !== undefined) updates.joiningDate = normalizeDate(updates.joiningDate);
+        if (updates.exitDate !== undefined) updates.exitDate = normalizeDate(updates.exitDate);
+        if (updates.salary !== undefined) updates.salary = Number(updates.salary) || 0;
+
         if (req.files) {
-            if (req.files['photo']) updates.photo = req.files['photo'][0].path;
-            if (req.files['aadhaarPhoto']) updates.aadhaarPhoto = req.files['aadhaarPhoto'][0].path;
+            if (req.files['photo']) updates.photo = resolveUploadedPath(req.files['photo'][0]);
+            if (req.files['aadhaarPhoto']) updates.aadhaarPhoto = resolveUploadedPath(req.files['aadhaarPhoto'][0]);
         }
 
         if (updates.bankDetails && typeof updates.bankDetails === 'string') {

@@ -7,6 +7,7 @@ const COLOR_MAP = {
     yellow: { bg: 'rgba(180,83,9,0.07)', accent: '#B45309', icon_bg: 'rgba(180,83,9,0.12)' },
     purple: { bg: 'rgba(109,40,217,0.07)', accent: '#6D28D9', icon_bg: 'rgba(109,40,217,0.12)' },
     cyan: { bg: 'rgba(14,116,144,0.07)', accent: '#0E7490', icon_bg: 'rgba(14,116,144,0.12)' },
+    orange: { bg: 'rgba(234,88,12,0.07)', accent: '#EA580C', icon_bg: 'rgba(234,88,12,0.12)' },
 };
 
 export default function StatCard({ label, value, icon, color = 'blue', subtitle }) {

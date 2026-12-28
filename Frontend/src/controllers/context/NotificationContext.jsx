@@ -31,7 +31,7 @@ export function NotificationProvider({ children }) {
     };
 
     const markAllRead = async () => {
-        await api.post('/notifications/read-all', {}).catch(() => { });
+        await api.put('/notifications/read-all', {}).catch(() => { });
         setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
         setUnreadCount(0);
     };

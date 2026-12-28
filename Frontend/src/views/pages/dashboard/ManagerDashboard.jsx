@@ -20,7 +20,7 @@ export default function ManagerDashboard() {
     const { data: empData } = useFetch('/employees');
     const { data: attData } = useFetch('/attendance', { month, year });
     const { data: leaveData } = useFetch('/leaves', { status: 'pending' });
-    const { data: payData } = useFetch('/payroll/history', { month, year });
+    const { data: payData } = useFetch('/payroll', { month, year });
 
     const supervisors = supData?.supervisors || [];
     const employees = empData?.employees || [];

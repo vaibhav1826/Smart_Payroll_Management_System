@@ -15,6 +15,18 @@ async function seedUsers() {
       console.log('Seeded user:', u.email);
     }
   }
+
+  const Employee = require('../models/Employee');
+  const empCount = await Employee.countDocuments();
+  if (empCount === 0) {
+    console.log('No employees found, populating dummy test dataset...');
+    try {
+      const { seedData } = require('../seedDummyData');
+      await seedData({ closeConnection: false });
+    } catch (e) {
+      console.error('Error auto-seeding dummy data:', e.message);
+    }
+  }
 }
 
 module.exports = { seedUsers };

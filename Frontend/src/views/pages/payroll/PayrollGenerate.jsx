@@ -174,7 +174,7 @@ export default function PayrollGenerate() {
                     <div className="form-field">
                         <label className="form-label">Year</label>
                         <select className="form-input" style={{ width: 110 }} value={year} onChange={e => setYear(Number(e.target.value))}>
-                            {[2023, 2024, 2025, 2026].map(y => <option key={y}>{y}</option>)}
+                            {[2023, 2024, 2025, 2026, 2027].map(y => <option key={y}>{y}</option>)}
                         </select>
                     </div>
                     <div className="form-field" style={{ position: 'relative' }} ref={searchRef}>

@@ -19,4 +19,9 @@ function sanitize(str) {
     return str.trim();
 }
 
-module.exports = { isValidEmail, isNonEmptyString, isValidObjectId, sanitize };
+function escapeRegex(str) {
+    if (typeof str !== 'string') return '';
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+module.exports = { isValidEmail, isNonEmptyString, isValidObjectId, sanitize, escapeRegex };

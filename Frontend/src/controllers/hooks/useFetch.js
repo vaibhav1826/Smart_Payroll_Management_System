@@ -23,5 +23,5 @@ export function useFetch(path, params, deps = []) {
 
     useEffect(() => { fetch_(); }, [fetch_]);
 
-    return { data, loading, error, refresh: fetch_ };
+    return { data, loading, error, refresh: fetch_, refetch: fetch_ };
 }

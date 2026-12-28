@@ -39,7 +39,7 @@ export default function SalarySlip() {
                         <label className="form-label">Year</label>
                         <select className="form-input" style={{ width: 100 }} value={params.year || ''} onChange={e => setParams(p => ({ ...p, year: e.target.value || undefined }))}>
                             <option value="">All</option>
-                            {[2023, 2024, 2025, 2026].map(y => <option key={y}>{y}</option>)}
+                            {[2023, 2024, 2025, 2026, 2027].map(y => <option key={y}>{y}</option>)}
                         </select>
                     </div>
                 </div>
@@ -116,20 +116,20 @@ export default function SalarySlip() {
                     <div className="slip-breakdown">
                         <div className="slip-col">
                             <h4>Earnings</h4>
-                            <div className="slip-row"><span>Basic Salary</span>    <span>{formatCurrency(selected.basicSalary)}</span></div>
-                            <div className="slip-row"><span>HRA</span>             <span>{formatCurrency(selected.hra)}</span></div>
-                            <div className="slip-row"><span>DA</span>              <span>{formatCurrency(selected.da)}</span></div>
-                            <div className="slip-row"><span>Other Allowances</span><span>{formatCurrency(selected.otherAllowances)}</span></div>
-                            <div className="slip-row"><span>Overtime Pay</span>    <span>{formatCurrency(selected.overtimePay)}</span></div>
-                            <div className="slip-row slip-total"><span>Gross Pay</span><span>{formatCurrency(selected.grossPay)}</span></div>
+                            <div className="slip-row"><span>Basic Salary</span>    <span>{formatCurrency(selected.basicSalary || 0)}</span></div>
+                            <div className="slip-row"><span>HRA</span>             <span>{formatCurrency(selected.hra || 0)}</span></div>
+                            <div className="slip-row"><span>DA</span>              <span>{formatCurrency(selected.da || 0)}</span></div>
+                            <div className="slip-row"><span>Bonuses / Allowances</span><span>{formatCurrency(selected.regularBonuses ?? selected.otherAllowances ?? 0)}</span></div>
+                            <div className="slip-row"><span>Overtime Pay</span>    <span>{formatCurrency(selected.overtimePay || 0)}</span></div>
+                            <div className="slip-row slip-total"><span>Gross Pay</span><span>{formatCurrency(selected.grossPay || 0)}</span></div>
                         </div>
                         <div className="slip-col">
                             <h4>Deductions</h4>
-                            <div className="slip-row"><span>PF (Employee 12%)</span> <span>{formatCurrency(selected.pf)}</span></div>
-                            <div className="slip-row"><span>ESIC (Employee 0.75%)</span><span>{formatCurrency(selected.esic || 0)}</span></div>
-                            <div className="slip-row"><span>Professional Tax</span> <span>{formatCurrency(selected.professionalTax || 0)}</span></div>
-                            <div className="slip-row"><span>Other Deductions</span> <span>{formatCurrency(selected.otherDeductions || 0)}</span></div>
-                            <div className="slip-row slip-total"><span>Total Deductions</span><span>{formatCurrency(selected.deductions)}</span></div>
+                            <div className="slip-row"><span>PF (Employee 12%)</span> <span>{formatCurrency(selected.pf || 0)}</span></div>
+                            <div className="slip-row"><span>ESI (Employee 0.75%)</span><span>{formatCurrency(selected.esi || 0)}</span></div>
+                            <div className="slip-row"><span>TDS</span> <span>{formatCurrency(selected.tds ?? selected.professionalTax ?? 0)}</span></div>
+                            <div className="slip-row"><span>Advance / EMI</span> <span>{formatCurrency((selected.advancePayment || 0) + (selected.emiAdjustments || 0) + (selected.otherDeductions || 0))}</span></div>
+                            <div className="slip-row slip-total"><span>Total Deductions</span><span>{formatCurrency(selected.totalDeductions ?? selected.deductions ?? 0)}</span></div>
                         </div>
                     </div>
 

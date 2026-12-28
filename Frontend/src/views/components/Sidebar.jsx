@@ -40,6 +40,7 @@ const ADMIN_SECTIONS = [
         links: [
             { to: '/employees', label: 'Employee Core', icon: Icon.employee },
             { to: '/departments', label: 'Departments', icon: Icon.industry },
+            { to: '/supervisors', label: 'Supervisors', icon: Icon.supervisor },
         ],
     },
     {
@@ -48,20 +49,24 @@ const ADMIN_SECTIONS = [
             { to: '/attendance', label: 'Attendance', icon: Icon.attendance },
             { to: '/attendance/bulk', label: 'Bulk Entry', icon: Icon.bulk },
             { to: '/shifts', label: 'Shifts', icon: Icon.shift },
+            { to: '/leaves/approval', label: 'Leave Approvals', icon: Icon.approval },
         ],
     },
     {
         label: 'Finance',
         links: [
             { to: '/payroll', label: 'Salary Management', icon: Icon.payroll },
+            { to: '/payroll/history', label: 'Payroll History', icon: Icon.history },
+            { to: '/salary-slips', label: 'Salary Slips', icon: Icon.slip },
+            { to: '/salary-structure', label: 'Salary Structures', icon: Icon.salary },
         ],
     },
-    // {
-    //     label: 'Platform',
-    //     links: [
-    //         { to: '/audit-logs', label: 'Audit Logs', icon: Icon.audit },
-    //     ],
-    // },
+    {
+        label: 'Platform',
+        links: [
+            { to: '/audit-logs', label: 'Audit Logs', icon: Icon.audit },
+        ],
+    },
 ];
 
 const MANAGER_SECTIONS = [
@@ -76,12 +81,21 @@ const MANAGER_SECTIONS = [
         links: [
             { to: '/employees', label: 'Employee Core', icon: Icon.employee },
             { to: '/departments', label: 'Departments', icon: Icon.industry },
+            { to: '/supervisors', label: 'Supervisors', icon: Icon.supervisor },
         ],
     },
     {
         label: 'Operations',
         links: [
             { to: '/attendance', label: 'Attendance', icon: Icon.attendance },
+            { to: '/leaves/approval', label: 'Leave Approvals', icon: Icon.approval },
+        ],
+    },
+    {
+        label: 'Finance',
+        links: [
+            { to: '/payroll/history', label: 'Payroll History', icon: Icon.history },
+            { to: '/salary-slips', label: 'Salary Slips', icon: Icon.slip },
         ],
     },
 ];
@@ -97,6 +111,24 @@ const SUPERVISOR_SECTIONS = [
         label: 'Operations',
         links: [
             { to: '/attendance', label: 'Attendance', icon: Icon.attendance },
+            { to: '/attendance/bulk', label: 'Bulk Entry', icon: Icon.bulk },
+            { to: '/leaves/approval', label: 'Leave Approvals', icon: Icon.approval },
+        ],
+    },
+];
+
+const EMPLOYEE_SECTIONS = [
+    {
+        label: 'Overview',
+        links: [
+            { to: '/dashboard', label: 'Dashboard', icon: Icon.dashboard, end: true },
+        ],
+    },
+    {
+        label: 'Self Service',
+        links: [
+            { to: '/leaves', label: 'Leaves', icon: Icon.leave },
+            { to: '/salary-slips', label: 'Salary Slips', icon: Icon.slip },
         ],
     },
 ];
@@ -106,12 +138,15 @@ const ROLE_BADGE = {
     admin: { bg: '#fef2f2', color: '#cc0000', label: 'Admin' },
     manager: { bg: '#eff6ff', color: '#1d4ed8', label: 'Manager' },
     supervisor: { bg: '#f0fdf4', color: '#16a34a', label: 'Supervisor' },
+    employee: { bg: '#f0fdf4', color: '#15803d', label: 'Employee' },
+    contractor: { bg: '#fefce8', color: '#a16207', label: 'Contractor' },
 };
 
 function getSections(role) {
     if (role === 'admin') return ADMIN_SECTIONS;
     if (role === 'manager') return MANAGER_SECTIONS;
-    return SUPERVISOR_SECTIONS;
+    if (role === 'supervisor') return SUPERVISOR_SECTIONS;
+    return EMPLOYEE_SECTIONS;
 }
 
 export default function Sidebar({ open, onToggle }) {

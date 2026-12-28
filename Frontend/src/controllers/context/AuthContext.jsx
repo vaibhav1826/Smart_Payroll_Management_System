@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
-import { api } from '../../models/api';
+import { api, setAuthToken, clearAuthToken } from '../../models/api';
 
 const AuthContext = createContext(null);
 
@@ -37,18 +37,21 @@ export function AuthProvider({ children }) {
 
     const login = async (email, password) => {
         const data = await api.post('/auth/login', { email, password });
+        if (data.token) setAuthToken(data.token);
         setUser(data.user);
         return data.user;
     };
 
     const register = async (payload) => {
         const data = await api.post('/auth/register', payload);
+        if (data.token) setAuthToken(data.token);
         setUser(data.user);
         return data.user;
     };
 
     const logout = async () => {
         await api.post('/auth/logout', {}).catch(() => { });
+        clearAuthToken();
         setUser(null);
         clearTimeout(timerRef.current);
     };
@@ -56,6 +59,7 @@ export function AuthProvider({ children }) {
     const continueSession = async () => {
         try {
             const data = await api.post('/auth/refresh', {});
+            if (data?.token) setAuthToken(data.token);
             if (data?.user) setUser(data.user);
         } catch { }
         setShowInactivityModal(false);

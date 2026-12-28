@@ -8,6 +8,7 @@ const BREADCRUMB_MAP = {
     '/dashboard': 'Dashboard',
     '/managers': 'Managers',
     '/employees': 'Employees',
+    '/departments': 'Departments',
     '/supervisors': 'Supervisors',
     '/attendance': 'Attendance',
     '/attendance/bulk': 'Bulk Entry',
@@ -15,8 +16,9 @@ const BREADCRUMB_MAP = {
     '/leaves': 'Leave Applications',
     '/leaves/approval': 'Leave Approvals',
     '/leaves/balance': 'Leave Balance',
+    '/salary-structure': 'Salary Structures',
     '/salary-structures': 'Salary Structures',
-    '/payroll': 'Generate Payroll',
+    '/payroll': 'Salary Management',
     '/payroll/history': 'Payroll History',
     '/salary-slips': 'Salary Slips',
     '/reports': 'Reports',
@@ -28,6 +30,8 @@ const ROLE_COLOURS = {
     admin: { bg: '#fef2f2', color: '#cc0000' },
     manager: { bg: '#eff6ff', color: '#1d4ed8' },
     supervisor: { bg: '#f0fdf4', color: '#16a34a' },
+    employee: { bg: '#f0fdf4', color: '#15803d' },
+    contractor: { bg: '#fefce8', color: '#a16207' },
 };
 
 function BellIcon() {
@@ -43,7 +47,7 @@ export default function Topbar({ sidebarOpen, onSidebarToggle }) {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, logout, updateProfile } = useAuth();
-    const { notifications, unreadCount, markAllRead } = useNotifications();
+    const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
 
     const [notifOpen, setNotifOpen] = useState(false);
     const [userOpen, setUserOpen] = useState(false);
@@ -111,12 +115,21 @@ export default function Topbar({ sidebarOpen, onSidebarToggle }) {
                             </div>
                             {notifications.length === 0
                                 ? <div className="notif-item text-muted text-sm">No notifications.</div>
-                                : notifications.slice(0, 8).map((n, i) => (
-                                    <div key={n._id || i} className={`notif-item${!n.read ? ' unread' : ''}`}>
-                                        <div style={{ fontWeight: n.read ? 400 : 600, fontSize: 13 }}>{n.title || n.message}</div>
-                                        {n.body && <div className="text-muted text-xs" style={{ marginTop: 2 }}>{n.body}</div>}
-                                    </div>
-                                ))
+                                : notifications.slice(0, 8).map((n, i) => {
+                                    const isRead = n.isRead ?? n.read;
+                                    const bodyText = n.message || n.body;
+                                    return (
+                                        <div
+                                            key={n._id || i}
+                                            className={`notif-item${!isRead ? ' unread' : ''}`}
+                                            style={{ cursor: !isRead && n._id ? 'pointer' : 'default' }}
+                                            onClick={() => { if (!isRead && n._id) markRead(n._id); }}
+                                        >
+                                            <div style={{ fontWeight: isRead ? 400 : 600, fontSize: 13 }}>{n.title || bodyText}</div>
+                                            {n.title && bodyText && <div className="text-muted text-xs" style={{ marginTop: 2 }}>{bodyText}</div>}
+                                        </div>
+                                    );
+                                })
                             }
                         </div>
                     )}

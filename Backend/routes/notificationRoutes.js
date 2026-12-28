@@ -5,7 +5,7 @@ const router = express.Router();
 router.use(verifyToken);
 router.get('/', ctrl.list);
 router.post('/', requireRoles('admin'), ctrl.create);
-router.put('/:id/read', ctrl.markRead);
 router.put('/read-all', ctrl.markAllRead);
+router.put('/:id/read', ctrl.markRead);
 router.delete('/:id', ctrl.remove);
 module.exports = router;

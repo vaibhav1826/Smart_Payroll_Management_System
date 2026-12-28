@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { JWT_SECRET, JWT_EXPIRES_IN, SESSION_COOKIE_NAME, SESSION_COOKIE_MAX_AGE, NODE_ENV } = require('../config/config');
 const { success, fail, serverError } = require('../utils/response');
-const { isValidEmail, sanitize } = require('../utils/validators');
+const { isValidEmail, sanitize, escapeRegex } = require('../utils/validators');
 const { logAudit } = require('../middleware/auditLogger');
 
 const cookieOptions = {
@@ -40,7 +40,7 @@ exports.register = async (req, res) => {
         if (!isValidEmail(email)) return fail(res, 'Invalid email format.');
         if (password.length < 6) return fail(res, 'Password must be at least 6 characters.');
 
-        const validRoles = ['admin', 'supervisor', 'employee', 'contractor'];
+        const validRoles = ['admin', 'manager', 'supervisor', 'employee', 'contractor'];
         const userRole = validRoles.includes(role) ? role : 'employee';
 
         const existing = await User.findOne({ email: sanitize(email).toLowerCase() });
@@ -59,7 +59,7 @@ exports.register = async (req, res) => {
 
         logAudit({ userId: user._id, userName: user.name, userRole: user.role, action: 'REGISTER', module: 'auth', targetId: user._id.toString(), details: `New ${userRole} registration`, ip: req.ip });
 
-        return success(res, { user: safeUser(user) }, 'Registration successful.', 201);
+        return success(res, { user: safeUser(user), token }, 'Registration successful.', 201);
     } catch (err) {
         if (err.code === 11000) return fail(res, 'Email already registered.', 409);
         return serverError(res, err);
@@ -83,7 +83,7 @@ exports.login = async (req, res) => {
 
         logAudit({ userId: user._id, userName: user.name, userRole: user.role, action: 'LOGIN', module: 'auth', targetId: user._id.toString(), details: 'User logged in', ip: req.ip });
 
-        return success(res, { user: safeUser(user) }, 'Login successful.');
+        return success(res, { user: safeUser(user), token }, 'Login successful.');
     } catch (err) {
         return serverError(res, err);
     }
@@ -91,7 +91,12 @@ exports.login = async (req, res) => {
 
 /** POST /api/auth/logout */
 exports.logout = (req, res) => {
-    res.clearCookie(SESSION_COOKIE_NAME, { path: '/', httpOnly: true, sameSite: 'lax' });
+    res.clearCookie(SESSION_COOKIE_NAME, {
+        path: '/',
+        httpOnly: true,
+        secure: NODE_ENV === 'production',
+        sameSite: NODE_ENV === 'production' ? 'none' : 'lax',
+    });
     return success(res, {}, 'Logged out.');
 };
 
@@ -102,7 +107,7 @@ exports.refresh = async (req, res) => {
         if (!user || !user.isActive) return fail(res, 'User not found.', 401);
         const token = signToken(user);
         res.cookie(SESSION_COOKIE_NAME, token, cookieOptions);
-        return success(res, { user: safeUser(user) });
+        return success(res, { user: safeUser(user), token });
     } catch (err) {
         return serverError(res, err);
     }
@@ -149,7 +154,7 @@ exports.listUsers = async (req, res) => {
         if (status === 'active') filter.isActive = true;
         if (status === 'inactive') filter.isActive = false;
         if (search) {
-            const regex = new RegExp(search, 'i');
+            const regex = new RegExp(escapeRegex(search), 'i');
             filter.$or = [{ name: regex }, { email: regex }];
         }
         const users = await User.find(filter).sort({ createdAt: -1 });

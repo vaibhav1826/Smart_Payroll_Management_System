@@ -28,7 +28,7 @@ export default function PayrollHistory() {
         { key: 'period', label: 'Period', render: r => formatMonthYear(r.month, r.year) },
         { key: 'presentDays', label: 'Days Present' },
         { key: 'grossPay', label: 'Gross', render: r => formatCurrency(r.grossPay) },
-        { key: 'deductions', label: 'Deductions', render: r => formatCurrency(r.deductions) },
+        { key: 'totalDeductions', label: 'Deductions', render: r => formatCurrency(r.totalDeductions ?? r.deductions) },
         { key: 'netPay', label: 'Net Pay', render: r => <strong style={{ color: 'var(--success)' }}>{formatCurrency(r.netPay)}</strong> },
         { key: 'status', label: 'Status', render: r => <StatusBadge value={r.status} /> },
         {
@@ -58,7 +58,7 @@ export default function PayrollHistory() {
                         <label className="form-label">Year</label>
                         <select className="form-input" style={{ width: 100 }} value={params.year || ''} onChange={e => setParams(p => ({ ...p, year: e.target.value || undefined }))}>
                             <option value="">All</option>
-                            {[2023, 2024, 2025, 2026].map(y => <option key={y}>{y}</option>)}
+                            {[2023, 2024, 2025, 2026, 2027].map(y => <option key={y}>{y}</option>)}
                         </select>
                     </div>
                     <div className="form-field">

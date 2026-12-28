@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useFetch } from '../../../controllers/hooks/useFetch';
-import { api } from '../../../models/api';
+import { api, resolveUploadUrl } from '../../../models/api';
 import DataTable from '../../components/DataTable';
 import Modal from '../../components/Modal';
 import FormField from '../../components/FormField';
@@ -70,8 +70,9 @@ export default function EmployeeList() {
             if (photoFile || aadhaarFile) {
                 isFormData = true;
                 submitData = new FormData();
+                const skipKeys = new Set(['photo', 'aadhaarPhoto', '_id', '__v', 'createdAt', 'updatedAt', 'addedBy', 'registrationDate']);
                 Object.keys(payload).forEach(key => {
-                    if (key === 'photo' || key === 'aadhaarPhoto') return;
+                    if (skipKeys.has(key)) return;
                     if (key === 'bankDetails') {
                         submitData.append(key, JSON.stringify(payload[key]));
                     } else if (payload[key] !== null && payload[key] !== undefined) {
@@ -104,7 +105,7 @@ export default function EmployeeList() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'rgba(29,78,216,0.1)', color: '#1D4ED8', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                         {r.photo ? (
-                            <img src={r.photo} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            <img src={resolveUploadUrl(r.photo)} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         ) : (
                             <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
                         )}
@@ -178,7 +179,7 @@ export default function EmployeeList() {
                                 <div className="form-field">
                                     <label className="form-label" style={{ fontWeight: 500, display: 'flex', justifyContent: 'space-between' }}>
                                         Profile Photo
-                                        {form.photo && !photoFile && <a href={form.photo} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: 'var(--primary)', textDecoration: 'none' }}>View Current</a>}
+                                        {form.photo && !photoFile && <a href={resolveUploadUrl(form.photo)} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: 'var(--primary)', textDecoration: 'none' }}>View Current</a>}
                                     </label>
                                     <input type="file" className="form-input" accept="image/jpeg,image/png,image/jpg" onChange={e => setPhotoFile(e.target.files[0])} />
                                 </div>
@@ -225,7 +226,7 @@ export default function EmployeeList() {
                                 <div className="form-field">
                                     <label className="form-label" style={{ fontWeight: 500, display: 'flex', justifyContent: 'space-between' }}>
                                         Aadhaar Photo
-                                        {form.aadhaarPhoto && !aadhaarFile && <a href={`/uploads/employees/${form.aadhaarPhoto}`} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: 'var(--primary)', textDecoration: 'none' }}>View Current</a>}
+                                        {form.aadhaarPhoto && !aadhaarFile && <a href={resolveUploadUrl(form.aadhaarPhoto)} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: 'var(--primary)', textDecoration: 'none' }}>View Current</a>}
                                     </label>
                                     <input type="file" className="form-input" accept="image/jpeg,image/png,image/jpg" onChange={e => setAadhaarFile(e.target.files[0])} />
                                 </div>
