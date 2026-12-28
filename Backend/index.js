@@ -8,7 +8,8 @@ const cookieParser = require('cookie-parser');
 const nodemailer = require('nodemailer');
 const mongoose = require('mongoose');
 
-const { connectDB } = require('./config/db');
+const { connectDB, getDbStatus } = require('./config/db');
+const { requireDB } = require('./middleware/dbReady');
 const errorHandler = require('./middleware/errorHandler');
 
 const authRoutes = require('./routes/authRoutes');
@@ -62,27 +63,29 @@ const uploadsDir = path.join(__dirname, 'uploads', 'employees');
 fs.mkdirSync(uploadsDir, { recursive: true });
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// API Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/employees', employeeRoutes);
-app.use('/api/departments', departmentRoutes);
-app.use('/api/payroll', payrollRoutes);
-app.use('/api/shifts', shiftRoutes);
-app.use('/api/attendance', attendanceRoutes);
-app.use('/api/leaves', leaveRoutes);
-app.use('/api/salary-structures', salaryStructureRoutes);
-app.use('/api/audit-logs', auditRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/supervisors', supervisorRoutes);
-app.use('/api/managers', managerRoutes);
-app.use('/api/contractors', contractorRoutes);
-app.use('/api/industries', industryRoutes);
+// API Routes (DB-backed routes fail fast with 503 instead of 10s buffering timeouts)
+app.use('/api/auth', requireDB, authRoutes);
+app.use('/api/employees', requireDB, employeeRoutes);
+app.use('/api/departments', requireDB, departmentRoutes);
+app.use('/api/payroll', requireDB, payrollRoutes);
+app.use('/api/shifts', requireDB, shiftRoutes);
+app.use('/api/attendance', requireDB, attendanceRoutes);
+app.use('/api/leaves', requireDB, leaveRoutes);
+app.use('/api/salary-structures', requireDB, salaryStructureRoutes);
+app.use('/api/audit-logs', requireDB, auditRoutes);
+app.use('/api/notifications', requireDB, notificationRoutes);
+app.use('/api/supervisors', requireDB, supervisorRoutes);
+app.use('/api/managers', requireDB, managerRoutes);
+app.use('/api/contractors', requireDB, contractorRoutes);
+app.use('/api/industries', requireDB, industryRoutes);
 
 // Health check endpoints (used by Render)
 app.get('/api/ping', (req, res) => {
+  const db = getDbStatus();
   res.json({
     ok: true,
-    dbConnected: mongoose.connection.readyState === 1,
+    dbConnected: db.connected,
+    dbError: db.error,
     env: process.env.NODE_ENV || 'development',
   });
 });
