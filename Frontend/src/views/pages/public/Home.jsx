@@ -12,9 +12,23 @@ const PROBLEMS = [
 
 export default function Home() {
     const navigate = useNavigate();
-    const { login, register } = useAuth();
+    const { demoLogin } = useAuth();
+    const [demoLoading, setDemoLoading] = useState(false);
     const [stats, setStats] = useState({ employees: 0, accuracy: 0, companies: 0 });
     const [visible, setVisible] = useState({ problem: false, cta: false, features: false });
+
+    const handleDemoAccess = async () => {
+        setDemoLoading(true);
+        try {
+            const user = await demoLogin();
+            toast.success(`Welcome to the live demo, ${user.name}!`);
+            navigate('/dashboard');
+        } catch (err) {
+            toast.error(err.message || 'Failed to launch demo mode.');
+        } finally {
+            setDemoLoading(false);
+        }
+    };
 
     const problemRef = useRef(null);
     const ctaRef = useRef(null);
@@ -70,8 +84,11 @@ export default function Home() {
                             From smart shift planning to enterprise-level security.
                         </p>
 
-                        <div className="landing-hero-buttons landing-anim-fade-up landing-anim-delay-2" style={{ display: 'flex', gap: '1rem' }}>
-                            <button className="landing-btn landing-btn-primary" onClick={() => navigate('/login')}>
+                        <div className="landing-hero-buttons landing-anim-fade-up landing-anim-delay-2" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                            <button className="landing-btn landing-btn-primary" onClick={handleDemoAccess} disabled={demoLoading}>
+                                {demoLoading ? 'Launching Demo…' : 'Demo Access'}
+                            </button>
+                            <button className="landing-btn landing-btn-outline" onClick={() => navigate('/login')}>
                                 Sign In
                             </button>
                             <button className="landing-btn landing-btn-outline" onClick={() => navigate('/register')}>
@@ -96,9 +113,12 @@ export default function Home() {
                     <div className="landing-anim-in" style={{ background: '#fff', borderRadius: '1rem', padding: '2rem', boxShadow: '0 20px 40px rgba(0,0,0,0.1)', border: '1px solid #f1f5f9', minHeight: '400px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                         <div style={{ textAlign: 'center' }}>
                             <h3 style={{ fontSize: '1.5rem', fontWeight: '600', color: '#0f172a', marginBottom: '1rem' }}>Get Started</h3>
-                            <p style={{ color: '#64748b', marginBottom: '2rem', lineHeight: '1.6' }}>Securely access the Shiv Enterprises Platform to manage your workforce, operations, and finances.</p>
+                            <p style={{ color: '#64748b', marginBottom: '2rem', lineHeight: '1.6' }}>Securely access the Shiv Enterprises Platform to manage your workforce, operations, and finances — or explore the platform with our live demo.</p>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                <button className="landing-btn landing-btn-primary" onClick={() => navigate('/login')} style={{ width: '100%', justifyContent: 'center', padding: '1rem' }}>Sign In to Dashboard</button>
+                                <button className="landing-btn landing-btn-primary" onClick={handleDemoAccess} disabled={demoLoading} style={{ width: '100%', justifyContent: 'center', padding: '1rem' }}>
+                                    {demoLoading ? 'Starting Demo Session…' : 'Demo Access'}
+                                </button>
+                                <button className="landing-btn landing-btn-outline" onClick={() => navigate('/login')} style={{ width: '100%', justifyContent: 'center', padding: '1rem' }}>Sign In to Dashboard</button>
                                 <button className="landing-btn landing-btn-outline" onClick={() => navigate('/register')} style={{ width: '100%', justifyContent: 'center', padding: '1rem' }}>Register New Entity</button>
                             </div>
                         </div>

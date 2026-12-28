@@ -9,6 +9,9 @@ const Shift = require('./models/Shift');
 const Attendance = require('./models/Attendance');
 const Payroll = require('./models/Payroll');
 const Leave = require('./models/Leave');
+const SalaryStructure = require('./models/SalaryStructure');
+const Supervisor = require('./models/Supervisor');
+const Notification = require('./models/Notification');
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/shiv_enterprises';
 
@@ -18,326 +21,137 @@ const DEPARTMENTS_DATA = [
   { name: 'Finance & Payroll', description: 'Oversees company accounting, tax compliance, and payroll.' },
   { name: 'Operations', description: 'Manages day-to-day business processes and logistics.' },
   { name: 'Quality Assurance', description: 'Ensures quality control across products and services.' },
-  { name: 'Sales & Marketing', description: 'Drives client acquisition, branding, and business growth.' }
+  { name: 'Sales & Marketing', description: 'Drives client acquisition, branding, and business growth.' },
 ];
 
 const SHIFTS_DATA = [
-  { name: 'General Shift', startTime: '09:00', endTime: '17:00', breakDuration: 60, requiredEmployees: 10, isActive: true },
-  { name: 'Morning Shift', startTime: '07:00', endTime: '15:00', breakDuration: 45, requiredEmployees: 5, isActive: true },
-  { name: 'Evening Shift', startTime: '15:00', endTime: '23:00', breakDuration: 45, requiredEmployees: 5, isActive: true },
-  { name: 'Night Shift', startTime: '23:00', endTime: '07:00', breakDuration: 60, requiredEmployees: 3, isActive: true }
+  { name: 'General Shift', startTime: '09:00', endTime: '17:00', breakDuration: 60, requiredEmployees: 40, isActive: true },
+  { name: 'Morning Shift', startTime: '07:00', endTime: '15:00', breakDuration: 45, requiredEmployees: 25, isActive: true },
+  { name: 'Evening Shift', startTime: '15:00', endTime: '23:00', breakDuration: 45, requiredEmployees: 20, isActive: true },
+  { name: 'Night Shift', startTime: '23:00', endTime: '07:00', breakDuration: 60, requiredEmployees: 15, isActive: true },
 ];
 
-const SAMPLE_EMPLOYEES = [
-  {
-    name: 'Aarav Sharma',
-    email: 'aarav.sharma@shiventerprises.com',
-    phone: '9823011223',
-    bloodGroup: 'A+',
-    dob: new Date('1992-05-14'),
-    gender: 'Male',
-    employmentType: 'Full-time',
-    branch: 'Headquarters',
-    location: 'Mumbai',
-    designation: 'Senior Software Engineer',
-    department: 'Engineering & IT',
-    permanentAddress: '102 Green Park, Andheri East, Mumbai, MH',
-    currentAddress: '102 Green Park, Andheri East, Mumbai, MH',
-    aadhaarCard: '4512-8921-3341',
-    panCard: 'ABCPS1234F',
-    bankDetails: { bankName: 'HDFC Bank', accountNumber: '501002341892', ifscCode: 'HDFC0001234' },
-    salary: 85000,
-    status: 'active'
-  },
-  {
-    name: 'Priya Verma',
-    email: 'priya.verma@shiventerprises.com',
-    phone: '9712033445',
-    bloodGroup: 'B+',
-    dob: new Date('1994-08-22'),
-    gender: 'Female',
-    employmentType: 'Full-time',
-    branch: 'Headquarters',
-    location: 'Mumbai',
-    designation: 'HR Manager',
-    department: 'Human Resources',
-    permanentAddress: '405 Sunshine Towers, Thane, Mumbai, MH',
-    currentAddress: '405 Sunshine Towers, Thane, Mumbai, MH',
-    aadhaarCard: '8821-3312-9901',
-    panCard: 'BWVPV9876K',
-    bankDetails: { bankName: 'ICICI Bank', accountNumber: '001105012398', ifscCode: 'ICIC0000011' },
-    salary: 75000,
-    status: 'active'
-  },
-  {
-    name: 'Rohan Gupta',
-    email: 'rohan.gupta@shiventerprises.com',
-    phone: '9934122334',
-    bloodGroup: 'O+',
-    dob: new Date('1990-11-10'),
-    gender: 'Male',
-    employmentType: 'Full-time',
-    branch: 'Branch Office',
-    location: 'Pune',
-    designation: 'Finance Lead',
-    department: 'Finance & Payroll',
-    permanentAddress: '12 Sector 4, Kothrud, Pune, MH',
-    currentAddress: '12 Sector 4, Kothrud, Pune, MH',
-    aadhaarCard: '3312-5544-7712',
-    panCard: 'CPGRG4321L',
-    bankDetails: { bankName: 'State Bank of India', accountNumber: '20331908712', ifscCode: 'SBIN0004012' },
-    salary: 90000,
-    status: 'active'
-  },
-  {
-    name: 'Ananya Iyer',
-    email: 'ananya.iyer@shiventerprises.com',
-    phone: '9845011998',
-    bloodGroup: 'AB+',
-    dob: new Date('1996-03-05'),
-    gender: 'Female',
-    employmentType: 'Full-time',
-    branch: 'Headquarters',
-    location: 'Mumbai',
-    designation: 'UI/UX Designer',
-    department: 'Engineering & IT',
-    permanentAddress: '802 Sagar Heights, Bandra West, Mumbai, MH',
-    currentAddress: '802 Sagar Heights, Bandra West, Mumbai, MH',
-    aadhaarCard: '9012-4411-2288',
-    panCard: 'DPAAI7788M',
-    bankDetails: { bankName: 'Axis Bank', accountNumber: '912010043219', ifscCode: 'UTIB0000210' },
-    salary: 68000,
-    status: 'active'
-  },
-  {
-    name: 'Vikram Singh',
-    email: 'vikram.singh@shiventerprises.com',
-    phone: '9654123890',
-    bloodGroup: 'O-',
-    dob: new Date('1988-09-18'),
-    gender: 'Male',
-    employmentType: 'Full-time',
-    branch: 'Branch Office',
-    location: 'Delhi',
-    designation: 'Operations Lead',
-    department: 'Operations',
-    permanentAddress: '55 Model Town, Delhi',
-    currentAddress: '55 Model Town, Delhi',
-    aadhaarCard: '1122-3344-5566',
-    panCard: 'EPSVS5544N',
-    bankDetails: { bankName: 'HDFC Bank', accountNumber: '501004455667', ifscCode: 'HDFC0000055' },
-    salary: 82000,
-    status: 'active'
-  },
-  {
-    name: 'Sneha Kulkarni',
-    email: 'sneha.kulkarni@shiventerprises.com',
-    phone: '9765432109',
-    bloodGroup: 'A-',
-    dob: new Date('1995-12-30'),
-    gender: 'Female',
-    employmentType: 'Full-time',
-    branch: 'Branch Office',
-    location: 'Pune',
-    designation: 'QA Automation Lead',
-    department: 'Quality Assurance',
-    permanentAddress: '78 Viman Nagar, Pune, MH',
-    currentAddress: '78 Viman Nagar, Pune, MH',
-    aadhaarCard: '7788-9900-1122',
-    panCard: 'FPSK9988P',
-    bankDetails: { bankName: 'ICICI Bank', accountNumber: '001109988776', ifscCode: 'ICIC0000078' },
-    salary: 72000,
-    status: 'active'
-  },
-  {
-    name: 'Karan Mehta',
-    email: 'karan.mehta@shiventerprises.com',
-    phone: '9812345678',
-    bloodGroup: 'B-',
-    dob: new Date('1993-04-12'),
-    gender: 'Male',
-    employmentType: 'Full-time',
-    branch: 'Headquarters',
-    location: 'Mumbai',
-    designation: 'Marketing Executive',
-    department: 'Sales & Marketing',
-    permanentAddress: '23 Malad West, Mumbai, MH',
-    currentAddress: '23 Malad West, Mumbai, MH',
-    aadhaarCard: '3344-5566-7788',
-    panCard: 'GPSKM3322Q',
-    bankDetails: { bankName: 'Kotak Mahindra Bank', accountNumber: '6611223344', ifscCode: 'KKBK0000661' },
-    salary: 60000,
-    status: 'active'
-  },
-  {
-    name: 'Neha Nair',
-    email: 'neha.nair@shiventerprises.com',
-    phone: '9901234567',
-    bloodGroup: 'O+',
-    dob: new Date('1997-01-25'),
-    gender: 'Female',
-    employmentType: 'Full-time',
-    branch: 'Headquarters',
-    location: 'Mumbai',
-    designation: 'Frontend Developer',
-    department: 'Engineering & IT',
-    permanentAddress: '15 Powai Lake Road, Mumbai, MH',
-    currentAddress: '15 Powai Lake Road, Mumbai, MH',
-    aadhaarCard: '5566-7788-9900',
-    panCard: 'HPSNN1122R',
-    bankDetails: { bankName: 'HDFC Bank', accountNumber: '501009988771', ifscCode: 'HDFC0000123' },
-    salary: 65000,
-    status: 'active'
-  },
-  {
-    name: 'Aditya Deshmukh',
-    email: 'aditya.deshmukh@shiventerprises.com',
-    phone: '9123456789',
-    bloodGroup: 'A+',
-    dob: new Date('1991-07-07'),
-    gender: 'Male',
-    employmentType: 'Full-time',
-    branch: 'Branch Office',
-    location: 'Nagpur',
-    designation: 'Payroll Specialist',
-    department: 'Finance & Payroll',
-    permanentAddress: '9 Civil Lines, Nagpur, MH',
-    currentAddress: '9 Civil Lines, Nagpur, MH',
-    aadhaarCard: '9900-1122-3344',
-    panCard: 'IPSAD4455S',
-    bankDetails: { bankName: 'State Bank of India', accountNumber: '30998877112', ifscCode: 'SBIN0000998' },
-    salary: 62000,
-    status: 'active'
-  },
-  {
-    name: 'Pooja Reddy',
-    email: 'pooja.reddy@shiventerprises.com',
-    phone: '9234567890',
-    bloodGroup: 'B+',
-    dob: new Date('1995-10-15'),
-    gender: 'Female',
-    employmentType: 'Full-time',
-    branch: 'Headquarters',
-    location: 'Mumbai',
-    designation: 'Talent Acquisition Specialist',
-    department: 'Human Resources',
-    permanentAddress: '304 Chembur Colony, Mumbai, MH',
-    currentAddress: '304 Chembur Colony, Mumbai, MH',
-    aadhaarCard: '2233-4455-6677',
-    panCard: 'JPSPR6677T',
-    bankDetails: { bankName: 'Axis Bank', accountNumber: '912010088776', ifscCode: 'UTIB0000304' },
-    salary: 58000,
-    status: 'active'
-  },
-  {
-    name: 'Manish Joshi',
-    email: 'manish.joshi@shiventerprises.com',
-    phone: '9345678901',
-    bloodGroup: 'AB-',
-    dob: new Date('1989-02-28'),
-    gender: 'Male',
-    employmentType: 'Full-time',
-    branch: 'Branch Office',
-    location: 'Delhi',
-    designation: 'DevOps Engineer',
-    department: 'Engineering & IT',
-    permanentAddress: '42 Connaught Place, New Delhi',
-    currentAddress: '42 Connaught Place, New Delhi',
-    aadhaarCard: '6677-8899-0011',
-    panCard: 'KPSMJ8899U',
-    bankDetails: { bankName: 'ICICI Bank', accountNumber: '001103344556', ifscCode: 'ICIC0000042' },
-    salary: 88000,
-    status: 'active'
-  },
-  {
-    name: 'Kavita Patel',
-    email: 'kavita.patel@shiventerprises.com',
-    phone: '9456789012',
-    bloodGroup: 'O+',
-    dob: new Date('1996-06-19'),
-    gender: 'Female',
-    employmentType: 'Full-time',
-    branch: 'Branch Office',
-    location: 'Ahmedabad',
-    designation: 'Business Development Manager',
-    department: 'Sales & Marketing',
-    permanentAddress: '10 CG Road, Ahmedabad, GJ',
-    currentAddress: '10 CG Road, Ahmedabad, GJ',
-    aadhaarCard: '8899-0011-2233',
-    panCard: 'LPSKP1122V',
-    bankDetails: { bankName: 'HDFC Bank', accountNumber: '501007766554', ifscCode: 'HDFC0000010' },
-    salary: 78000,
-    status: 'active'
-  },
-  {
-    name: 'Siddharth Rao',
-    email: 'siddharth.rao@shiventerprises.com',
-    phone: '9567890123',
-    bloodGroup: 'A+',
-    dob: new Date('1994-09-03'),
-    gender: 'Male',
-    employmentType: 'Full-time',
-    branch: 'Headquarters',
-    location: 'Mumbai',
-    designation: 'System Administrator',
-    department: 'Engineering & IT',
-    permanentAddress: '67 Goregaon East, Mumbai, MH',
-    currentAddress: '67 Goregaon East, Mumbai, MH',
-    aadhaarCard: '4455-6677-8899',
-    panCard: 'MPSSR3344W',
-    bankDetails: { bankName: 'State Bank of India', accountNumber: '30112233445', ifscCode: 'SBIN0000067' },
-    salary: 64000,
-    status: 'active'
-  },
-  {
-    name: 'Divya Agarwal',
-    email: 'divya.agarwal@shiventerprises.com',
-    phone: '9678901234',
-    bloodGroup: 'B+',
-    dob: new Date('1997-12-14'),
-    gender: 'Female',
-    employmentType: 'Full-time',
-    branch: 'Headquarters',
-    location: 'Mumbai',
-    designation: 'Accounts Executive',
-    department: 'Finance & Payroll',
-    permanentAddress: '88 Borivali West, Mumbai, MH',
-    currentAddress: '88 Borivali West, Mumbai, MH',
-    aadhaarCard: '1122-4455-7788',
-    panCard: 'NPSDA5566X',
-    bankDetails: { bankName: 'Kotak Mahindra Bank', accountNumber: '6699887766', ifscCode: 'KKBK0000881' },
-    salary: 55000,
-    status: 'active'
-  },
-  {
-    name: 'Rahul Saxena',
-    email: 'rahul.saxena@shiventerprises.com',
-    phone: '9789012345',
-    bloodGroup: 'O-',
-    dob: new Date('1992-01-08'),
-    gender: 'Male',
-    employmentType: 'Full-time',
-    branch: 'Branch Office',
-    location: 'Pune',
-    designation: 'Logistics Supervisor',
-    department: 'Operations',
-    permanentAddress: '31 Hinjewadi Phase 1, Pune, MH',
-    currentAddress: '31 Hinjewadi Phase 1, Pune, MH',
-    aadhaarCard: '7788-1122-3344',
-    panCard: 'OPSRS7788Y',
-    bankDetails: { bankName: 'ICICI Bank', accountNumber: '001107788990', ifscCode: 'ICIC0000031' },
-    salary: 59000,
-    status: 'active'
-  }
+const SALARY_STRUCTURES_DATA = [
+  { designation: 'Software Engineer', basicPercent: 50, hraPercent: 25, daPercent: 15, pfPercent: 12, otherAllowances: 3000 },
+  { designation: 'Operations Executive', basicPercent: 50, hraPercent: 20, daPercent: 10, pfPercent: 12, otherAllowances: 2000 },
+  { designation: 'QA Analyst', basicPercent: 50, hraPercent: 20, daPercent: 15, pfPercent: 12, otherAllowances: 2500 },
+  { designation: 'HR Specialist', basicPercent: 50, hraPercent: 25, daPercent: 10, pfPercent: 12, otherAllowances: 2000 },
+  { designation: 'Finance Analyst', basicPercent: 50, hraPercent: 25, daPercent: 15, pfPercent: 12, otherAllowances: 2500 },
+  { designation: 'Site Supervisor', basicPercent: 55, hraPercent: 20, daPercent: 10, pfPercent: 12, otherAllowances: 3500 },
 ];
+
+const FIRST_NAMES_MALE = [
+  'Aarav', 'Rohan', 'Vikram', 'Karan', 'Aditya', 'Manish', 'Siddharth', 'Rahul', 'Arjun', 'Vivaan',
+  'Kabir', 'Ishaan', 'Dev', 'Nikhil', 'Pranav', 'Harsh', 'Gaurav', 'Deepak', 'Suresh', 'Rajesh',
+  'Amit', 'Ankit', 'Varun', 'Tarun', 'Yash', 'Akash', 'Rishabh', 'Tushar', 'Pankaj', 'Mohit',
+  'Kunal', 'Shubham', 'Abhishek', 'Neeraj', 'Naveen', 'Dinesh', 'Mahesh', 'Ramesh', 'Ashish', 'Alok',
+  'Saurabh', 'Sumit', 'Hemant', 'Lokesh', 'Vikas', 'Prakash', 'Santosh', 'Manoj', 'Rakesh', 'Arvind',
+];
+
+const FIRST_NAMES_FEMALE = [
+  'Priya', 'Ananya', 'Sneha', 'Neha', 'Pooja', 'Kavita', 'Divya', 'Meera', 'Riya', 'Aishwarya',
+  'Shruti', 'Nidhi', 'Swati', 'Komal', 'Anjali', 'Bhavna', 'Tanvi', 'Simran', 'Kriti', 'Aditi',
+  'Nandini', 'Sakshi', 'Radhika', 'Rashmi', 'Shreya', 'Pallavi', 'Sonal', 'Garima', 'Mansi', 'Deepika',
+  'Jyoti', 'Rekha', 'Sunita', 'Archana', 'Vandana', 'Preeti', 'Monika', 'Kajal', 'Payal', 'Smita',
+  'Ritu', 'Sapna', 'Nisha', 'Vidya', 'Lakshmi', 'Geeta', 'Aarti', 'Kiran', 'Madhu', 'Tanya',
+];
+
+const LAST_NAMES = [
+  'Sharma', 'Verma', 'Gupta', 'Iyer', 'Singh', 'Kulkarni', 'Mehta', 'Nair', 'Deshmukh', 'Reddy',
+  'Joshi', 'Patel', 'Rao', 'Agarwal', 'Saxena', 'Bhatt', 'Tiwari', 'Mishra', 'Pandey', 'Chauhan',
+  'Kapoor', 'Malhotra', 'Bansal', 'Jain', 'Sinha', 'Chatterjee', 'Mukherjee', 'Das', 'Menon', 'Pillai',
+  'Kaur', 'Gill', 'Thakur', 'Yadav', 'Choudhary', 'Goyal', 'Khanna', 'Bhatia', 'Sethi', 'Dubey',
+];
+
+const DEPT_ROLES = [
+  { department: 'Engineering & IT', designations: ['Software Engineer', 'Senior Software Engineer', 'Frontend Developer', 'DevOps Engineer', 'UI/UX Designer', 'System Administrator'], salaryRange: [55000, 115000] },
+  { department: 'Human Resources', designations: ['HR Manager', 'Talent Acquisition Specialist', 'HR Executive', 'HR Specialist'], salaryRange: [45000, 80000] },
+  { department: 'Finance & Payroll', designations: ['Finance Lead', 'Payroll Specialist', 'Accounts Executive', 'Finance Analyst'], salaryRange: [48000, 95000] },
+  { department: 'Operations', designations: ['Operations Lead', 'Logistics Supervisor', 'Operations Executive', 'Site Coordinator', 'Shift Incharge'], salaryRange: [38000, 85000] },
+  { department: 'Quality Assurance', designations: ['QA Automation Lead', 'QA Analyst', 'Quality Inspector', 'Test Engineer'], salaryRange: [45000, 78000] },
+  { department: 'Sales & Marketing', designations: ['Business Development Manager', 'Marketing Executive', 'Client Relations Officer', 'Field Executive'], salaryRange: [42000, 88000] },
+];
+
+const LOCATIONS = [
+  { branch: 'Headquarters', location: 'Mumbai', state: 'MH' },
+  { branch: 'Regional Office', location: 'Rudrapur', state: 'UK' },
+  { branch: 'Branch Office', location: 'Pune', state: 'MH' },
+  { branch: 'Branch Office', location: 'Delhi', state: 'DL' },
+  { branch: 'Branch Office', location: 'Ahmedabad', state: 'GJ' },
+  { branch: 'Branch Office', location: 'Bengaluru', state: 'KA' },
+];
+
+const BANKS = [
+  { bankName: 'HDFC Bank', prefix: 'HDFC000' },
+  { bankName: 'ICICI Bank', prefix: 'ICIC000' },
+  { bankName: 'State Bank of India', prefix: 'SBIN000' },
+  { bankName: 'Axis Bank', prefix: 'UTIB000' },
+  { bankName: 'Kotak Mahindra Bank', prefix: 'KKBK000' },
+];
+
+const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+
+function build100Employees(demoUserId) {
+  const employees = [];
+  for (let i = 0; i < 100; i++) {
+    const isFemale = i % 2 === 1;
+    const firstName = isFemale
+      ? FIRST_NAMES_FEMALE[Math.floor(i / 2) % FIRST_NAMES_FEMALE.length]
+      : FIRST_NAMES_MALE[Math.floor(i / 2) % FIRST_NAMES_MALE.length];
+    const lastName = LAST_NAMES[(i * 7 + 3) % LAST_NAMES.length];
+    const name = `${firstName} ${lastName}`;
+    const empNum = String(i + 1).padStart(3, '0');
+    const email = `${firstName.toLowerCase()}.${lastName.toLowerCase()}.${empNum}@shiventerprises.com`;
+
+    const deptInfo = DEPT_ROLES[i % DEPT_ROLES.length];
+    const designation = deptInfo.designations[i % deptInfo.designations.length];
+    const [minSal, maxSal] = deptInfo.salaryRange;
+    const salary = Math.round((minSal + ((i * 37) % 10) * ((maxSal - minSal) / 10)) / 500) * 500;
+
+    const loc = LOCATIONS[i % LOCATIONS.length];
+    const bank = BANKS[i % BANKS.length];
+    const isInactive = i >= 94; // 94 active + 6 inactive employees
+    const joiningYear = 2022 + (i % 4);
+    const joiningMonth = (i * 3) % 12;
+    const joiningDay = 1 + ((i * 5) % 25);
+
+    employees.push({
+      name,
+      email,
+      phone: `98${String(10000000 + i * 7919).slice(0, 8)}`,
+      bloodGroup: BLOOD_GROUPS[i % BLOOD_GROUPS.length],
+      dob: new Date(Date.UTC(1986 + (i % 14), (i * 2) % 12, 1 + (i % 27))),
+      gender: isFemale ? 'Female' : 'Male',
+      employmentType: i % 5 === 0 ? 'Contract' : 'Full-time',
+      branch: loc.branch,
+      location: loc.location,
+      joiningDate: new Date(Date.UTC(joiningYear, joiningMonth, joiningDay)),
+      exitDate: isInactive ? new Date(Date.UTC(2026, 10, 15 + (i - 94) * 2)) : undefined,
+      designation,
+      department: deptInfo.department,
+      permanentAddress: `${100 + i} Sector ${(i % 12) + 1}, ${loc.location}, ${loc.state}`,
+      currentAddress: `${100 + i} Sector ${(i % 12) + 1}, ${loc.location}, ${loc.state}`,
+      aadhaarCard: `${4000 + i}-${5100 + i}-${6200 + i}`,
+      panCard: `SHIV${String.fromCharCode(65 + (i % 26))}${String(1000 + i)}F`,
+      bankDetails: {
+        bankName: bank.bankName,
+        accountNumber: `50100${String(1000000 + i * 4321).slice(0, 7)}`,
+        ifscCode: `${bank.prefix}${String(1001 + i).slice(0, 4)}`,
+      },
+      salary,
+      status: isInactive ? 'inactive' : 'active',
+      addedBy: demoUserId,
+    });
+  }
+  return employees;
+}
 
 async function seedData({ closeConnection = true } = {}) {
   let openedHere = false;
   try {
     if (mongoose.connection.readyState !== 1) {
-      const mongoUriToUse = MONGO_URI;
       console.log('🌱 Connecting to MongoDB for seeding...');
-      await mongoose.connect(mongoUriToUse, { serverSelectionTimeoutMS: 10000 }).catch(async (err) => {
+      await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 10000 }).catch(async (err) => {
         if (process.env.NODE_ENV === 'production') throw err;
         console.log('Primary Mongo failed, attempting local fallback...');
         await mongoose.connect('mongodb://127.0.0.1:27017/shiv_enterprises', { serverSelectionTimeoutMS: 5000 });
@@ -368,210 +182,276 @@ async function seedData({ closeConnection = true } = {}) {
     }
     console.log(`✅ Seeded ${SHIFTS_DATA.length} Shifts.`);
 
-    // 3. Seed Admin User if not present
-    let adminUser = await User.findOne({ role: 'admin' });
+    // 3. Seed Salary Structures
+    for (const ss of SALARY_STRUCTURES_DATA) {
+      await SalaryStructure.findOneAndUpdate(
+        { designation: ss.designation },
+        ss,
+        { upsert: true, new: true }
+      );
+    }
+    console.log(`✅ Seeded ${SALARY_STRUCTURES_DATA.length} Salary Structures.`);
+
+    // 4. Ensure Admin & Demo Users exist
+    let adminUser = await User.findOne({ email: 'vaibhavbhatt145@gmail.com' });
     if (!adminUser) {
       adminUser = await User.create({
         email: 'vaibhavbhatt145@gmail.com',
         password: 'Vai@1234',
         name: 'Vaibhav Bhatt',
         role: 'admin',
-        phone: '9876543210'
+        phone: '9876543210',
       });
-      console.log('✅ Seeded Admin User:', adminUser.email);
     }
 
-    // 4. Seed Employees
-    const createdEmployees = [];
-    for (const empData of SAMPLE_EMPLOYEES) {
-      let emp = await Employee.findOne({ email: empData.email });
-      if (!emp) {
-        emp = await Employee.create({
-          ...empData,
-          addedBy: adminUser._id
+    let demoUser = await User.findOne({ email: 'demo@shiventerprises.com' });
+    if (!demoUser) {
+      demoUser = await User.create({
+        email: 'demo@shiventerprises.com',
+        password: 'Demo@2026',
+        name: 'Demo Explorer',
+        role: 'admin',
+        phone: '9800000000',
+      });
+      console.log('✅ Seeded Demo User:', demoUser.email);
+    }
+
+    // 5. Seed 100 Employees for Demo Account via bulkWrite
+    const sampleEmployees = build100Employees(demoUser._id);
+    await Employee.bulkWrite(
+      sampleEmployees.map((emp) => ({
+        updateOne: {
+          filter: { email: emp.email },
+          update: { $set: emp },
+          upsert: true,
+        },
+      }))
+    );
+
+    const createdEmployees = await Employee.find({ email: { $in: sampleEmployees.map((e) => e.email) } });
+    console.log(`✅ Seeded ${createdEmployees.length} Demo Employees.`);
+
+    // 6. Seed Supervisors & assign teams
+    const supervisorSeeds = [
+      { email: 'sup.ops@shiventerprises.com', name: 'Rajeev Tiwari', department: 'Operations', slice: [0, 34] },
+      { email: 'sup.eng@shiventerprises.com', name: 'Meenakshi Nair', department: 'Engineering & IT', slice: [34, 67] },
+      { email: 'sup.qa@shiventerprises.com', name: 'Harpreet Gill', department: 'Quality Assurance', slice: [67, 100] },
+    ];
+    for (const s of supervisorSeeds) {
+      let supUser = await User.findOne({ email: s.email });
+      if (!supUser) {
+        supUser = await User.create({
+          email: s.email,
+          password: 'Demo@2026',
+          name: s.name,
+          role: 'supervisor',
+          department: s.department,
         });
-        console.log(`  + Created Employee: ${emp.name} (${emp.designation})`);
-      } else {
-        // Update details
-        Object.assign(emp, empData);
-        await emp.save();
       }
-      createdEmployees.push(emp);
+      await Supervisor.findOneAndUpdate(
+        { user: supUser._id },
+        {
+          user: supUser._id,
+          department: s.department,
+          employees: createdEmployees.slice(s.slice[0], s.slice[1]).map((e) => e._id),
+        },
+        { upsert: true, new: true }
+      );
     }
-    console.log(`✅ Seeded ${createdEmployees.length} Employees total.`);
+    console.log(`✅ Seeded ${supervisorSeeds.length} Supervisors.`);
 
-    // 5. Seed Attendance for last 10 days
-    console.log('⏰ Generating 10 days of attendance for each employee...');
+    // 7. Seed 10 days of Attendance for all 100 employees via bulkWrite
+    console.log('⏰ Generating 10 days of attendance for 100 employees...');
     const now = new Date();
-    const statusesList = ['present', 'present', 'present', 'present', 'present', 'present', 'halfDay', 'absent'];
+    const shiftIds = Object.values(shiftsMap);
+    const statusesList = ['present', 'present', 'present', 'present', 'present', 'present', 'halfDay', 'absent', 'leave'];
+    const attendanceOps = [];
 
-    let attendanceCount = 0;
-    for (const emp of createdEmployees) {
-      const generalShiftId = shiftsMap['General Shift'];
+    for (let idx = 0; idx < createdEmployees.length; idx++) {
+      const emp = createdEmployees[idx];
+      const shiftId = shiftIds[idx % shiftIds.length];
       for (let i = 0; i < 10; i++) {
-        const attDate = new Date(now);
-        attDate.setDate(now.getDate() - i);
-        attDate.setHours(0, 0, 0, 0);
+        const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+        if (d.getUTCDay() === 0) continue; // Skip Sunday
 
-        // Skip weekends (Saturday=6, Sunday=0)
-        const dayOfWeek = attDate.getDay();
-        if (dayOfWeek === 0) continue; // Skip Sunday
-
-        const status = dayOfWeek === 6 ? 'holiday' : statusesList[Math.floor(Math.random() * statusesList.length)];
-        
+        const status = d.getUTCDay() === 6 ? 'holiday' : statusesList[(idx + i * 3) % statusesList.length];
         let checkIn = null;
         let checkOut = null;
         let overtime = 0;
 
         if (status === 'present') {
-          checkIn = new Date(attDate);
-          checkIn.setHours(9, Math.floor(Math.random() * 15), 0);
-          checkOut = new Date(attDate);
-          checkOut.setHours(17, Math.floor(Math.random() * 45), 0);
-          overtime = Math.random() > 0.7 ? Math.floor(Math.random() * 3) + 1 : 0;
+          checkIn = new Date(d);
+          checkIn.setHours(9, (idx + i) % 15, 0, 0);
+          checkOut = new Date(d);
+          checkOut.setHours(17, (idx * 3 + i) % 45, 0, 0);
+          overtime = (idx + i) % 5 === 0 ? 2 : 0;
         } else if (status === 'halfDay') {
-          checkIn = new Date(attDate);
-          checkIn.setHours(9, 15, 0);
-          checkOut = new Date(attDate);
-          checkOut.setHours(13, 30, 0);
+          checkIn = new Date(d);
+          checkIn.setHours(9, 15, 0, 0);
+          checkOut = new Date(d);
+          checkOut.setHours(13, 30, 0, 0);
         }
 
-        await Attendance.findOneAndUpdate(
-          { employee: emp._id, date: attDate },
-          {
-            employee: emp._id,
-            date: attDate,
-            status,
-            checkIn,
-            checkOut,
-            shift: generalShiftId,
-            overtime,
-            markedBy: adminUser._id,
-            notes: status === 'absent' ? 'Uninformed absence' : 'Regular workday'
+        attendanceOps.push({
+          updateOne: {
+            filter: { employee: emp._id, date: d },
+            update: {
+              $set: {
+                employee: emp._id,
+                date: d,
+                status,
+                checkIn,
+                checkOut,
+                shift: shiftId,
+                overtime,
+                markedBy: demoUser._id,
+                notes: status === 'absent' ? 'Uninformed absence' : 'Regular workday',
+              },
+            },
+            upsert: true,
           },
-          { upsert: true, new: true }
-        );
-        attendanceCount++;
+        });
       }
     }
-    console.log(`✅ Seeded ${attendanceCount} Attendance records.`);
+    if (attendanceOps.length > 0) {
+      await Attendance.bulkWrite(attendanceOps, { ordered: false });
+    }
+    console.log(`✅ Seeded ${attendanceOps.length} Attendance records.`);
 
-    // 6. Seed Payroll for current & last month
-    console.log('💰 Generating Payroll records...');
+    // 8. Seed Payroll for current & previous month for all 100 employees
+    console.log('💰 Generating Payroll records for 100 employees...');
     const currentMonth = now.getMonth() + 1;
     const currentYear = now.getFullYear();
     const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1;
     const prevYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+    const payrollOps = [];
 
-    let payrollCount = 0;
     for (const emp of createdEmployees) {
       const basic = Math.round(emp.salary * 0.5);
       const hra = Math.round(emp.salary * 0.25);
       const da = Math.round(emp.salary * 0.15);
       const pf = Math.round(basic * 0.12);
-      const esi = Math.round(emp.salary * 0.0075);
-      const tds = Math.round(emp.salary * 0.05);
+      const esi = emp.salary <= 21000 ? Math.round(emp.salary * 0.0075) : 0;
+      const tds = emp.salary > 50000 ? Math.round(emp.salary * 0.1) : 0;
 
       const gross = basic + hra + da;
       const deductions = pf + esi + tds;
       const net = gross - deductions;
 
-      // Current Month Payroll (draft/generated)
-      await Payroll.findOneAndUpdate(
-        { employee: emp._id, month: currentMonth, year: currentYear },
-        {
-          employee: emp._id,
-          month: currentMonth,
-          year: currentYear,
-          workingDays: 22,
-          presentDays: 20,
-          basicSalary: basic,
-          da,
-          hra,
-          regularBonuses: 2000,
-          pf,
-          esi,
-          tds,
-          advancePayment: 0,
-          emiAdjustments: 0,
-          grossPay: gross + 2000,
-          totalDeductions: deductions,
-          netPay: (gross + 2000) - deductions,
-          status: 'generated',
-          generatedBy: adminUser._id,
-          generatedAt: new Date()
+      payrollOps.push({
+        updateOne: {
+          filter: { employee: emp._id, month: currentMonth, year: currentYear },
+          update: {
+            $set: {
+              employee: emp._id,
+              month: currentMonth,
+              year: currentYear,
+              workingDays: 22,
+              presentDays: 20,
+              basicSalary: basic,
+              da,
+              hra,
+              regularBonuses: 2000,
+              pf,
+              esi,
+              tds,
+              advancePayment: 0,
+              emiAdjustments: 0,
+              grossPay: gross + 2000,
+              totalDeductions: deductions,
+              netPay: gross + 2000 - deductions,
+              status: 'generated',
+              generatedBy: demoUser._id,
+              generatedAt: new Date(),
+            },
+          },
+          upsert: true,
         },
-        { upsert: true, new: true }
-      );
-      payrollCount++;
+      });
 
-      // Previous Month Payroll (locked)
-      await Payroll.findOneAndUpdate(
-        { employee: emp._id, month: prevMonth, year: prevYear },
-        {
-          employee: emp._id,
-          month: prevMonth,
-          year: prevYear,
-          workingDays: 24,
-          presentDays: 23,
-          basicSalary: basic,
-          da,
-          hra,
-          regularBonuses: 0,
-          pf,
-          esi,
-          tds,
-          advancePayment: 0,
-          emiAdjustments: 0,
-          grossPay: gross,
-          totalDeductions: deductions,
-          netPay: net,
-          status: 'locked',
-          generatedBy: adminUser._id,
-          generatedAt: new Date(prevYear, prevMonth - 1, 28),
-          lockedAt: new Date(prevYear, prevMonth - 1, 30)
+      payrollOps.push({
+        updateOne: {
+          filter: { employee: emp._id, month: prevMonth, year: prevYear },
+          update: {
+            $set: {
+              employee: emp._id,
+              month: prevMonth,
+              year: prevYear,
+              workingDays: 24,
+              presentDays: 23,
+              basicSalary: basic,
+              da,
+              hra,
+              regularBonuses: 0,
+              pf,
+              esi,
+              tds,
+              advancePayment: 0,
+              emiAdjustments: 0,
+              grossPay: gross,
+              totalDeductions: deductions,
+              netPay: net,
+              status: 'locked',
+              generatedBy: demoUser._id,
+              generatedAt: new Date(prevYear, prevMonth - 1, 28),
+              lockedAt: new Date(prevYear, prevMonth - 1, 30),
+            },
+          },
+          upsert: true,
         },
-        { upsert: true, new: true }
-      );
-      payrollCount++;
+      });
     }
-    console.log(`✅ Seeded ${payrollCount} Payroll records.`);
+    if (payrollOps.length > 0) {
+      await Payroll.bulkWrite(payrollOps, { ordered: false });
+    }
+    console.log(`✅ Seeded ${payrollOps.length} Payroll records.`);
 
-    // 7. Seed Leave requests (only if none exist to keep seeding idempotent)
-    console.log('📝 Generating Leave requests...');
-    const leaveTypes = ['sick', 'casual', 'earned', 'unpaid'];
-    const leaveStatuses = ['approved', 'pending', 'rejected'];
-
-    let leaveCount = 0;
+    // 9. Seed Leave requests (only if none exist)
     const existingLeaves = await Leave.countDocuments();
+    let leaveCount = 0;
     if (existingLeaves === 0) {
-      for (let i = 0; i < 12; i++) {
-        const emp = createdEmployees[i % createdEmployees.length];
+      const leaveTypes = ['sick', 'casual', 'earned', 'unpaid'];
+      const leaveStatuses = ['pending', 'approved', 'rejected', 'pending'];
+      const leavesToInsert = [];
+
+      for (let i = 0; i < 25; i++) {
+        const emp = createdEmployees[(i * 4) % createdEmployees.length];
         const leaveType = leaveTypes[i % leaveTypes.length];
         const leaveStatus = leaveStatuses[i % leaveStatuses.length];
 
         const startDate = new Date();
-        startDate.setDate(now.getDate() + (i * 2) - 10);
+        startDate.setDate(now.getDate() + i - 10);
         const endDate = new Date(startDate);
         endDate.setDate(startDate.getDate() + (i % 3));
 
-        await Leave.create({
+        leavesToInsert.push({
           employee: emp._id,
           type: leaveType,
           startDate,
           endDate,
           days: (i % 3) + 1,
-          reason: `Personal ${leaveType} leave application for testing.`,
+          reason: `Personal ${leaveType} leave request for demo workspace.`,
           status: leaveStatus,
-          approvedBy: leaveStatus === 'approved' ? adminUser._id : undefined,
-          rejectionReason: leaveStatus === 'rejected' ? 'Insufficient balance or busy sprint schedule' : ''
+          approvedBy: leaveStatus === 'approved' ? demoUser._id : undefined,
+          rejectionReason: leaveStatus === 'rejected' ? 'Project deadline coverage required' : '',
         });
-        leaveCount++;
       }
+      await Leave.insertMany(leavesToInsert);
+      leaveCount = leavesToInsert.length;
     }
     console.log(`✅ Seeded ${leaveCount} Leave records.`);
 
-    console.log('\n🎉 ALL DUMMY DATA SEEDED SUCCESSFULLY! 🎉\n');
+    // 10. Seed sample notifications for Demo User
+    const existingNotifs = await Notification.countDocuments({ user: demoUser._id });
+    if (existingNotifs === 0) {
+      await Notification.insertMany([
+        { user: demoUser._id, title: 'Demo Workspace Ready', message: '100 employees, attendance, and payroll records are loaded.', type: 'success', isRead: false },
+        { user: demoUser._id, title: 'Pending Leave Approvals', message: 'Several team leave requests are awaiting review.', type: 'warning', isRead: false },
+        { user: demoUser._id, title: 'Monthly Payroll Generated', message: 'Current month salary slips are ready for review and PDF export.', type: 'info', isRead: false },
+      ]);
+    }
+
+    console.log('\n🎉 ALL 100-EMPLOYEE DEMO DATA SEEDED SUCCESSFULLY! 🎉\n');
     if (closeConnection && openedHere) {
       await mongoose.disconnect();
     }

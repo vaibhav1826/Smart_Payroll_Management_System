@@ -89,6 +89,37 @@ exports.login = async (req, res) => {
     }
 };
 
+/** POST /api/auth/demo — instant passwordless login into the seeded demo account */
+exports.demoLogin = async (req, res) => {
+    try {
+        let user = await User.findOne({ email: 'demo@shiventerprises.com', isActive: true });
+        if (!user) {
+            const { seedUsers } = require('../config/seed');
+            await seedUsers();
+            user = await User.findOne({ email: 'demo@shiventerprises.com', isActive: true });
+        }
+        if (!user) return fail(res, 'Demo account is unavailable.', 500);
+
+        const token = signToken(user);
+        res.cookie(SESSION_COOKIE_NAME, token, cookieOptions);
+
+        logAudit({
+            userId: user._id,
+            userName: user.name,
+            userRole: user.role,
+            action: 'DEMO_LOGIN',
+            module: 'auth',
+            targetId: user._id.toString(),
+            details: 'Visitor entered via Demo Access',
+            ip: req.ip,
+        });
+
+        return success(res, { user: safeUser(user), token }, 'Demo session started.');
+    } catch (err) {
+        return serverError(res, err);
+    }
+};
+
 /** POST /api/auth/logout */
 exports.logout = (req, res) => {
     res.clearCookie(SESSION_COOKIE_NAME, {

@@ -196,6 +196,7 @@ p {
 
 .btn-primary:hover {
   background: var(--red-hover);
+  color: #fff;
   border-color: var(--red-hover);
   box-shadow: 0 6px 16px rgba(204, 0, 0, 0.25);
   transform: translateY(-1px);
@@ -247,6 +248,7 @@ p {
 
 .btn-success:hover {
   background: #15803d;
+  color: #fff;
   border-color: #15803d;
   box-shadow: 0 6px 16px rgba(22, 163, 74, 0.25);
   transform: translateY(-1px);

@@ -8,6 +8,7 @@ router.use(express.urlencoded({ extended: true }));
 
 router.post('/register', ctrl.register);
 router.post('/login', ctrl.login);
+router.post('/demo', ctrl.demoLogin);
 router.post('/logout', ctrl.logout);
 router.post('/refresh', verifyToken, ctrl.refresh);
 router.get('/me', verifyToken, ctrl.me);

@@ -1,9 +1,28 @@
-import React from 'react';
-import { Outlet, NavLink, Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../controllers/context/AuthContext';
+import toast from 'react-hot-toast';
 import Footer from '../components/Footer';
 import Logo from '../components/Logo';
 
 export default function PublicLayout() {
+    const { demoLogin } = useAuth();
+    const navigate = useNavigate();
+    const [demoLoading, setDemoLoading] = useState(false);
+
+    const handleDemoAccess = async () => {
+        setDemoLoading(true);
+        try {
+            const user = await demoLogin();
+            toast.success(`Entered Demo Mode as ${user.name}!`);
+            navigate('/dashboard');
+        } catch (err) {
+            toast.error(err.message || 'Unable to start demo session.');
+        } finally {
+            setDemoLoading(false);
+        }
+    };
+
     return (
         <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
             <nav className="public-nav">
@@ -22,6 +41,15 @@ export default function PublicLayout() {
                     </div>
 
                     <div className="public-nav-cta">
+                        <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={handleDemoAccess}
+                            disabled={demoLoading}
+                            style={{ borderColor: '#cc0000', color: '#cc0000', fontWeight: 600 }}
+                        >
+                            {demoLoading ? 'Loading…' : 'Demo Access'}
+                        </button>
                         <Link to="/register" className="btn btn-secondary btn-sm">Register</Link>
                         <Link to="/login" className="btn btn-primary btn-sm">Login</Link>
                     </div>

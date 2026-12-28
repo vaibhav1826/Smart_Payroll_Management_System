@@ -5,10 +5,11 @@ import Logo from '../../components/Logo';
 import toast from 'react-hot-toast';
 
 export default function Login() {
-    const { login } = useAuth();
+    const { login, demoLogin } = useAuth();
     const navigate = useNavigate();
     const [form, setForm] = useState({ email: '', password: '' });
     const [loading, setLoading] = useState(false);
+    const [demoLoading, setDemoLoading] = useState(false);
 
     const onChange = e => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
 
@@ -24,6 +25,19 @@ export default function Login() {
             toast.error(err.message || 'Login failed. Please check your credentials.');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const onDemoAccess = async () => {
+        setDemoLoading(true);
+        try {
+            const user = await demoLogin();
+            toast.success(`Demo access active! Exploring as ${user.name}.`);
+            navigate('/dashboard');
+        } catch (err) {
+            toast.error(err.message || 'Unable to start demo session.');
+        } finally {
+            setDemoLoading(false);
         }
     };
 
@@ -77,10 +91,29 @@ export default function Login() {
                                     required
                                 />
                             </div>
-                            <button type="submit" className="btn btn-primary btn-full" disabled={loading} style={{ marginTop: 8 }}>
+                            <button type="submit" className="btn btn-primary btn-full" disabled={loading || demoLoading} style={{ marginTop: 8 }}>
                                 {loading ? 'Signing in...' : 'Sign In'}
                             </button>
                         </form>
+
+                        <div style={{ margin: '18px 0 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <div style={{ flex: 1, height: 1, background: '#e2e8f0' }} />
+                            <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500 }}>or explore instantly</span>
+                            <div style={{ flex: 1, height: 1, background: '#e2e8f0' }} />
+                        </div>
+
+                        <button
+                            type="button"
+                            className="btn btn-secondary btn-full"
+                            onClick={onDemoAccess}
+                            disabled={loading || demoLoading}
+                            style={{ borderColor: '#cc0000', color: '#cc0000', fontWeight: 600 }}
+                        >
+                            {demoLoading ? 'Launching Demo...' : 'Demo Access'}
+                        </button>
+                        <p style={{ fontSize: 12, color: '#64748b', textAlign: 'center', marginTop: 8 }}>
+                            One-click access to explore the live platform with pre-populated workforce &amp; payroll data.
+                        </p>
 
                         <p className="auth-form-footer">
                             Don't have an account? <Link to="/register">Register here</Link>
